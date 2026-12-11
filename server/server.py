@@ -12,6 +12,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))  # telefon.py ayni k
 
 from detector.models import Message, RiskReport
 import telefon  # telefondan gelen sms'ler icin http alici (ayni klasorde)
+import gecmis_db
 
 HOST = "0.0.0.0"   # baska bilgisayardan da baglanilabilsin diye
 PORT = 5050
@@ -174,6 +175,9 @@ def sms_isle(text, gonderen, kaynak):
         if len(gecmis) > 100:
             gecmis.pop(0)  # hafiza sismesin
         sonuc["query_no"] = sorgu_sayisi
+
+        
+    gecmis_db.kaydet(kaynak, text, sonuc)
 
     if kaynak == "telefon":
         print("\n========== TELEFONDAN SMS ==========")
