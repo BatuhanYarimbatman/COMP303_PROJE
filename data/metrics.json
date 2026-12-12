@@ -1,0 +1,27 @@
+{
+    "n_total": 799,
+    "n_spam": 374,
+    "best_config": {
+        "analyzer": "word",
+        "ngram_range": [
+            1,
+            2
+        ],
+        "alpha": 0.1
+    },
+    "cv_f1": 0.9489920261372035,
+    "test_accuracy": 0.9625,
+    "precision": 0.9259259259259259,
+    "recall": 1.0,
+    "f1": 0.9615384615384616,
+    "confusion_matrix": [
+        [
+            79,
+            6
+        ],
+        [
+            0,
+            75
+        ]
+    ]
+}
