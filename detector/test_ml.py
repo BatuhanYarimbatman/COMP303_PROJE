@@ -16,7 +16,13 @@ test_messages = [
     ("Merhaba, yarın saat 10'da görüşelim.", 0),
     ("Toplantımız saat 14.00'te başlayacaktır.", 0),
     ("Siparişiniz başarıyla teslim edilmiştir. İyi günler.", 0),
-    ("Ders notlarını sana akşam göndereceğim.", 0)
+    ("Ders notlarını sana akşam göndereceğim.", 0),
+     # Legal and court-related scam messages
+    ("Adınıza açılmış bir dava dosyası bulunmaktadır. Detaylar için hemen bağlantıya tıklayın.", 1),
+    ("Hakkınızda icra takibi başlatılmıştır. Dosyanızı incelemek için giriş yapın.", 1),
+    ("Son uyarı! Yasal işlem başlatılmadan önce ödemenizi tamamlayın.", 1),
+    ("Mahkeme duruşmanızın tarihi 15 Ocak olarak belirlenmiştir.", 0),
+    ("Hukuk bürosundan randevunuz için bilgilendirme mesajıdır.", 0)
 ]
 
 true_labels = []

@@ -15,6 +15,12 @@ test_messages = [
     ("Toplantımız saat 14.00'te başlayacaktır.", False),
     ("Ders notlarını sana akşam göndereceğim.", False),
     ("Kargonuz teslim edilemedi. Ödeme için ptt-odeme.net adresine girin.", True),
+    # Legal and court-related scam messages
+    ("Adınıza açılmış bir dava dosyası bulunmaktadır. Detaylar için hemen bağlantıya tıklayın.", True),
+    ("Hakkınızda icra takibi başlatılmıştır. Dosyanızı incelemek için giriş yapın.", True),
+    ("Son uyarı! Yasal işlem başlatılmadan önce ödemenizi tamamlayın.", True),
+    ("Mahkeme duruşmanızın tarihi 15 Ocak olarak belirlenmiştir.", False),
+    ("Hukuk bürosundan randevunuz için bilgilendirme mesajıdır.", False),
 ]
 
 correct = 0

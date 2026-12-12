@@ -1,4 +1,3 @@
-
 text,label
 "Kargonuz teslim edilemedi. Adresinizi güncellemek için https://bit.ly/kargo123 adresine tıklayın.",spam
 "Son teslimat uyarısı! Kargo ücretinizi ödemek için https://bit.ly/odeme adresine girin.",spam
@@ -20,3 +19,23 @@ text,label
 "Siparişinizin tahmini teslim tarihi yarındır.",legitimate
 "Kargo takip numaranız ile gönderinizi takip edebilirsiniz.",legitimate
 "Ürününüz kargoya verildi. Bizi tercih ettiğiniz için teşekkür ederiz.",legitimate
+"Adınıza açılmış bir dava dosyası bulunmaktadır. Detaylar için hemen bağlantıya tıklayın.",spam
+"Hakkınızda icra takibi başlatılmıştır. Dosyanızı incelemek için giriş yapın.",spam
+"Son uyarı! Yasal işlem başlatılmadan önce ödemenizi tamamlayın.",spam
+"Uzlaşma dosyanız oluşturulmuştur. Bilgilerinizi doğrulamak için tıklayın.",spam
+"Adınıza açılan dava nedeniyle hesabınızdan ödeme alınacaktır. Hemen işlem yapın.",spam
+"İcra dosyanızın kapatılması için bugün ödeme yapmanız gerekmektedir.",spam
+"Mahkeme kararınız kesinleşti. Dosyanızı görüntülemek için https://bit.ly/dava-bilgi adresine girin.",spam
+"Yasal işlem başlatılmadan önce kimlik bilgilerinizi doğrulayın.",spam
+"Adınıza düzenlenen tebligat için https://hukuk-dosya.net adresinden giriş yapın.",spam
+"Hakkınızdaki icra dosyası için indirimli ödeme fırsatı! Hemen tıklayın.",spam
+"Mahkeme duruşmanızın tarihi 15 Ocak olarak belirlenmiştir.",legitimate
+"Hukuk bürosundan randevunuz için bilgilendirme mesajıdır.",legitimate
+"Dava dosyanızın durumu hakkında bilgilendirme yapılacaktır.",legitimate
+"Avukatınız sizinle görüşmek için yarın saat 14.00 için randevu oluşturdu.",legitimate
+"Mahkeme tarafından gönderilen resmi tebligat adresinize iletilmiştir.",legitimate
+"Dosyanızla ilgili belgeleri hukuk bürosundan teslim alabilirsiniz.",legitimate
+"Danışmanlık görüşmeniz için randevunuz onaylanmıştır.",legitimate
+"Mahkeme duruşmanızın saati değişmiştir. Yeni saat için avukatınızla iletişime geçin.",legitimate
+"İcra dosyanızla ilgili ödeme makbuzu tarafınıza gönderilmiştir.",legitimate
+"Hukuk danışmanınız talebiniz üzerine sizinle iletişime geçecektir.",legitimate
