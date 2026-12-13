@@ -21,7 +21,9 @@ MAX_SMS = 2000     # sms metni en fazla bu kadar karakter
 DEDEKTOR_SURE = 5  # bir dedektor 5 saniyeden fazla surerse beklemiyoruz
 
 # formuldeki agirliklar
-AGIRLIK = {"usom": 0.5, "ml": 0.35, "rules": 0.15}
+# usom ya 0 ya 100 donuyor: 100 ise skor direkt 100, degilse sadece ml ve kurallara bakiyoruz
+# (eskiden usom'a 0.5 veriyorduk, link listede yoksa skor en fazla 50 olabiliyordu)
+AGIRLIK = {"ml": 0.7, "rules": 0.3}
 
 # dedektorleri yukluyoruz. birinin dosyasinda hata varsa digerleri yine calissin diye try
 dedektorler = []
@@ -109,9 +111,14 @@ def skor_hesapla(text):
         skor = 100
     else:
         skor = 0
+        toplam_agirlik = 0
         for isim in raporlar:
             if isim in AGIRLIK:
                 skor = skor + AGIRLIK[isim] * raporlar[isim].score
+                toplam_agirlik = toplam_agirlik + AGIRLIK[isim]
+        # biri hata verip atlandiysa kalanin agirligi 1'e tamamlansin
+        if toplam_agirlik > 0:
+            skor = skor / toplam_agirlik
     skor = round(skor)
 
     if skor >= 70:

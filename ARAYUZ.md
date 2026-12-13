@@ -39,4 +39,4 @@ Kurallar:
 
 Kurala uymazsa ne olur: sunucu çökmez. Hata veren, yavaş kalan ya da yanlış şey döndüren dedektör o mesaj için atlanır ve client'ta "uyarı" olarak görünür. Dosyada syntax hatası varsa sunucu açılırken "yüklenemedi" yazar, diğer dedektörlerle devam eder.
 
-Skor formülü (`server/server.py` içinde `AGIRLIK`): `0.5*usom + 0.35*ml + 0.15*rules`, USOM'da varsa 100.
+Skor formülü (`server/server.py` içinde `AGIRLIK`): link USOM listesindeyse 100, değilse `0.7*ml + 0.3*rules`.
