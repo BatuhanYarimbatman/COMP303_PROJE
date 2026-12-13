@@ -5,12 +5,15 @@ import threading
 import json
 import sys
 import os
+import importlib
+from contextlib import closing
 
 # proje klasorunu path'e ekliyoruz ki detector klasorunu bulsun
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))  # telefon.py ayni klasorde, onu da bulsun
 
 from detector.models import Message, RiskReport
+from detector.base import kayitli_dedektorler
 import telefon  # telefondan gelen sms'ler icin http alici (ayni klasorde)
 
 HOST = "0.0.0.0"   # baska bilgisayardan da baglanilabilsin diye
@@ -21,25 +24,34 @@ MAX_SMS = 2000     # sms metni en fazla bu kadar karakter
 DEDEKTOR_SURE = 5  # bir dedektor 5 saniyeden fazla surerse beklemiyoruz
 
 # formuldeki agirliklar
-AGIRLIK = {"usom": 0.5, "ml": 0.35, "rules": 0.15}
+# usom ya 0 ya 100 donuyor: 100 ise skor direkt 100, degilse sadece ml ve kurallara bakiyoruz
+# (eskiden usom'a 0.5 veriyorduk, link listede yoksa skor en fazla 50 olabiliyordu)
+AGIRLIK = {"ml": 0.7, "rules": 0.3}
 
-# dedektorleri yukluyoruz. birinin dosyasinda hata varsa digerleri yine calissin diye try
-dedektorler = []
-try:
-    from detector.usom import UsomDetector
-    dedektorler.append(UsomDetector())
-except Exception as e:
-    print("[!] usom dedektoru yuklenemedi:", e)
-try:
-    from detector.ml import MLDetector
-    dedektorler.append(MLDetector())
-except Exception as e:
-    print("[!] ml dedektoru yuklenemedi:", e)
-try:
-    from detector.rules import RuleDetector
-    dedektorler.append(RuleDetector())
-except Exception as e:
-    print("[!] rules dedektoru yuklenemedi:", e)
+# dedektor dosyalari. bu dosyalar import edilince icindeki siniflar
+# Detector'dan turedigi icin metaclass sayesinde kendiliginden kaydoluyor (detector/base.py)
+# yeni dedektor eklemek icin sadece buraya dosya adini yazmak yetiyor
+DEDEKTOR_MODULLERI = ["usom", "ml", "rules"]
+
+
+def dedektorleri_yukle():
+    # birinin dosyasinda hata varsa digerleri yine calissin diye her biri ayri try
+    for modul in DEDEKTOR_MODULLERI:
+        try:
+            importlib.import_module("detector." + modul)
+        except Exception as e:
+            print("[!]", modul, "dedektoru yuklenemedi:", e)
+
+    hazir = []
+    for isim, sinif in kayitli_dedektorler().items():
+        try:
+            hazir.append(sinif())  # __init__ parametre almiyor (ARAYUZ.md)
+        except Exception as e:
+            print("[!]", isim, "dedektoru baslatilamadi:", e)
+    return hazir
+
+
+dedektorler = dedektorleri_yukle()
 
 # ortak veriler, butun threadler bunlara yaziyor
 sorgu_sayisi = 0
@@ -89,6 +101,31 @@ def dedektor_calistir(det, mesaj):
     return r, None
 
 
+def skor_formulu(raporlar):
+    # raporlar: {"usom": RiskReport, "ml": RiskReport, ...}
+    # usom'da varsa direkt 100
+    if "usom" in raporlar and raporlar["usom"].score == 100:
+        return 100
+    skor = 0
+    toplam_agirlik = 0
+    for isim in raporlar:
+        if isim in AGIRLIK:
+            skor = skor + AGIRLIK[isim] * raporlar[isim].score
+            toplam_agirlik = toplam_agirlik + AGIRLIK[isim]
+    # biri hata verip atlandiysa kalanin agirligi 1'e tamamlansin
+    if toplam_agirlik > 0:
+        skor = skor / toplam_agirlik
+    return round(skor)
+
+
+def seviye_bul(skor):
+    if skor >= 70:
+        return "YÜKSEK"
+    if skor >= 40:
+        return "ORTA"
+    return "DÜŞÜK"
+
+
 def skor_hesapla(text):
     mesaj = Message(text)
     raporlar = {}
@@ -104,22 +141,8 @@ def skor_hesapla(text):
             for g in r.reasons:
                 gerekceler.append(str(g))
 
-    # usom'da varsa direkt 100
-    if "usom" in raporlar and raporlar["usom"].score == 100:
-        skor = 100
-    else:
-        skor = 0
-        for isim in raporlar:
-            if isim in AGIRLIK:
-                skor = skor + AGIRLIK[isim] * raporlar[isim].score
-    skor = round(skor)
-
-    if skor >= 70:
-        seviye = "YÜKSEK"
-    elif skor >= 40:
-        seviye = "ORTA"
-    else:
-        seviye = "DÜŞÜK"
+    skor = skor_formulu(raporlar)
+    seviye = seviye_bul(skor)
 
     detay = []
     for isim in raporlar:
@@ -161,7 +184,9 @@ def izleyicilere_gonder(sozluk):
 def sms_isle(text, gonderen, kaynak):
     # hem client hem telefon bu fonksiyonu kullaniyor
     global sorgu_sayisi
-    if not isinstance(text, str) or text.strip() == "":
+    if not isinstance(text, str):
+        return {"error": "mesaj metin olmalı"}
+    if text.strip() == "":
         return {"error": "boş mesaj"}
     if len(text) > MAX_SMS:
         return {"error": "mesaj çok uzun (en fazla " + str(MAX_SMS) + " karakter)"}
@@ -203,15 +228,33 @@ def istegi_isle(conn, addr, istek):
         with izleyici_lock:
             izleyiciler.append(conn)
     elif tip == "stats":
-        with lock:
-            cevap = {"total": sorgu_sayisi, "last": gecmis[-5:]}
-        gonder(conn, cevap)
+        gonder(conn, istatistik())
     elif tip == "quit":
         gonder(conn, {"msg": "görüşürüz"})
         return True
     else:
         gonder(conn, {"error": "bilinmeyen tip"})
     return False
+
+
+def istatistik():
+    # once bellekteki (bu oturumdaki) sayilar
+    with lock:
+        cevap = {"total": sorgu_sayisi, "last": gecmis[-5:]}
+    # Batuhan'in SQLite gecmisi varsa son sorgulari oradan aliyoruz,
+    # boylece sunucu kapanip acilsa da gecmis kaybolmuyor.
+    # gecmis_db.py yoksa ya da veritabani hata verirse bellektekiyle devam
+    try:
+        import gecmis_db
+        son = gecmis_db.son_sorgular(5)  # en yeni en basta geliyor
+        cevap["last"] = []
+        for zaman, kaynak, mesaj, skor, seviye in reversed(son):
+            cevap["last"].append([kaynak, mesaj[:60], skor])
+        with closing(gecmis_db.baglan(gecmis_db.DB_YOLU)) as db:
+            cevap["db_total"] = db.execute("SELECT COUNT(*) FROM sorgular").fetchone()[0]
+    except Exception:
+        pass
+    return cevap
 
 
 def client_ile_ilgilen(conn, addr):

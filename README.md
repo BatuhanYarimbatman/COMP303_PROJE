@@ -1,21 +1,57 @@
 # Red Foxes - Dolandırıcı SMS Dedektörü
 
-Sunucu ve client sadece standart kütüphane kullanıyor (Python 3).
+COMP 303 dönem projesi. Veysel Taşdemir, Batuhan Yarımbatman, Şule Hilal Özdemir.
 
-Çalıştırma (proje klasöründe, ayrı terminallerde):
+Şüpheli bir SMS'i client'a yapıştırıyoruz, sunucu mesajı USOM listesi, ML modeli ve kurallarla kontrol edip 0-100 arası bir risk skoru veriyor.
 
-1. `python server/server.py`
-2. `python client/client.py`  (aynı anda birden fazla açılabilir)
-3. SMS'i yapıştır. `istatistik` toplam sorgu sayısını gösterir, `q` çıkar.
+## Çalıştırma
 
-Canlı ekran (projeksiyon için): `python client/canli_izle.py`
-Telefondan canlı SMS: [TELEFON.md](TELEFON.md) (sunucu 8080 portunda HTTP de dinliyor).
+Proje klasöründe:
 
-Port doluysa: `python server/server.py 5051` ve `python client/client.py 127.0.0.1 5051` (canlı izleme de aynı: `python client/canli_izle.py 127.0.0.1 5051`).
-Başka bilgisayardan bağlanmak için: `python client/client.py <sunucunun IP'si>`.
+```
+pip install -r requirements.txt
+python server/server.py
+python client/client.py
+```
 
-Protokol: her mesaj tek satır JSON, UTF-8, `\n` ile biter.
-- İstek: `{"type": "check", "text": "..."}`, `{"type": "stats"}`, `{"type": "quit"}`, `{"type": "watch"}` (canlı izleme)
-- Cevap: `{"score": 0-100, "level": "DÜŞÜK/ORTA/YÜKSEK", "reasons": [...], "warnings": [...], "details": [...], "query_no": n}`
+Client'ı ayrı bir terminalde aç, aynı anda birden fazla da açılabilir. Client'ta `istatistik` son sorguları gösterir (veritabanından, sunucu kapansa da kaybolmuyor), `kaydet` sonuçları sorgularim.csv'ye yazar, `q` çıkar.
 
-Dedektör yazanlar için: [ARAYUZ.md](ARAYUZ.md). `detector/usom.py`, `ml.py`, `rules.py` şimdilik geçici.
+Spyder'da önce server.py'yi çalıştırıp sonra yeni konsolda (Cmd+T) client.py'yi çalıştırmak yeterli.
+
+İlk açılışta USOM listesi internetten indiği için sunucu 1-2 dakika bekletebilir, sonraki açılışlarda data/usom_cache.txt'den hemen yükleniyor.
+
+## Yeni bir bilgisayarda (Lab-210)
+
+```
+python -m venv .venv
+.venv\Scripts\activate          (Mac/Linux: source .venv/bin/activate)
+pip install -r requirements.txt
+python lab_kontrol.py
+```
+
+lab_kontrol.py Python sürümünü, kütüphaneleri, model ve USOM dosyalarını, internet erişimini ve portları kontrol edip sorun varsa ne yapılacağını yazıyor. Model yüklenemezse (scikit-learn sürümü farklıysa) `python detector/train_model.py` ile birkaç saniyede yeniden eğitilebilir. Lab'da internet yoksa data/usom_cache.txt'yi önceden kopyalamak lazım.
+
+Diğerleri:
+- Canlı izleme ekranı: `python client/canli_izle.py`
+- Telefondan SMS: TELEFON.md
+- Toplu tarama: `python batch/bulk_scan.py mesajlar.txt`
+- Grafikler: `python analysis/analyze_data.py`
+- Testler: `python -m unittest discover -s tests`
+
+Port doluysa başka port verilebilir: `python server/server.py 5051` ve `python client/client.py 127.0.0.1 5051`. Başka bilgisayardan bağlanmak için `python client/client.py <sunucu IP>`.
+
+## Skor
+
+Link USOM listesindeyse skor 100. Değilse 0.7 * ML + 0.3 * kurallar. 70 ve üstü YÜKSEK, 40-69 ORTA, altı DÜŞÜK.
+
+Planda 0.5 * USOM + 0.35 * ML + 0.15 * kural vardı ama USOM sadece 0 ya da 100 verdiği için link listede değilse skor 50'yi geçemiyordu, o yüzden değiştirdik.
+
+## Protokol
+
+Client ile sunucu arasında her mesaj tek satır JSON (UTF-8, sonunda `\n`).
+
+- İstek: `{"type": "check", "text": "..."}`, `{"type": "stats"}`, `{"type": "watch"}`, `{"type": "quit"}`
+- Cevap: `{"score": ..., "level": ..., "reasons": [...], "warnings": [...], "details": [...], "query_no": ...}`
+- Hata olursa `{"error": "..."}` dönüyor.
+
+Yeni dedektör eklemek için ARAYUZ.md'ye bakın.
