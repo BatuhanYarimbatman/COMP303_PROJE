@@ -14,11 +14,22 @@ python server/server.py
 python client/client.py
 ```
 
-Client'ı ayrı bir terminalde aç, aynı anda birden fazla da açılabilir. Client'ta `istatistik` son sorguları gösterir, `kaydet` sonuçları sorgularim.csv'ye yazar, `q` çıkar.
+Client'ı ayrı bir terminalde aç, aynı anda birden fazla da açılabilir. Client'ta `istatistik` son sorguları gösterir (veritabanından, sunucu kapansa da kaybolmuyor), `kaydet` sonuçları sorgularim.csv'ye yazar, `q` çıkar.
 
 Spyder'da önce server.py'yi çalıştırıp sonra yeni konsolda (Cmd+T) client.py'yi çalıştırmak yeterli.
 
 İlk açılışta USOM listesi internetten indiği için sunucu 1-2 dakika bekletebilir, sonraki açılışlarda data/usom_cache.txt'den hemen yükleniyor.
+
+## Yeni bir bilgisayarda (Lab-210)
+
+```
+python -m venv .venv
+.venv\Scripts\activate          (Mac/Linux: source .venv/bin/activate)
+pip install -r requirements.txt
+python lab_kontrol.py
+```
+
+lab_kontrol.py Python sürümünü, kütüphaneleri, model ve USOM dosyalarını, internet erişimini ve portları kontrol edip sorun varsa ne yapılacağını yazıyor. Model yüklenemezse (scikit-learn sürümü farklıysa) `python detector/train_model.py` ile birkaç saniyede yeniden eğitilebilir. Lab'da internet yoksa data/usom_cache.txt'yi önceden kopyalamak lazım.
 
 Diğerleri:
 - Canlı izleme ekranı: `python client/canli_izle.py`

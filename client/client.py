@@ -56,7 +56,9 @@ def sonucu_yazdir(cevap):
 
 def istatistik_yazdir(cevap):
     # sunucudan gelen gecmis: [kaynak, mesajin basi, skor] listeleri
-    print(KALIN + "Toplam sorgu: " + str(cevap["total"]) + SIFIRLA)
+    print(KALIN + "Bu oturumda: " + str(cevap["total"]) + " sorgu" + SIFIRLA)
+    if "db_total" in cevap:
+        print(KALIN + "Veritabaninda toplam: " + str(cevap["db_total"]) + " sorgu" + SIFIRLA)
     for g in cevap["last"]:
         kaynak, mesaj, skor = g[0], g[1], g[2]
         print("  " + skor_rengi(skor) + str(skor).rjust(3) + SIFIRLA + "  " + kaynak.ljust(14) + " " + mesaj[:45])

@@ -6,6 +6,7 @@ import json
 import sys
 import os
 import importlib
+from contextlib import closing
 
 # proje klasorunu path'e ekliyoruz ki detector klasorunu bulsun
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -227,15 +228,33 @@ def istegi_isle(conn, addr, istek):
         with izleyici_lock:
             izleyiciler.append(conn)
     elif tip == "stats":
-        with lock:
-            cevap = {"total": sorgu_sayisi, "last": gecmis[-5:]}
-        gonder(conn, cevap)
+        gonder(conn, istatistik())
     elif tip == "quit":
         gonder(conn, {"msg": "görüşürüz"})
         return True
     else:
         gonder(conn, {"error": "bilinmeyen tip"})
     return False
+
+
+def istatistik():
+    # once bellekteki (bu oturumdaki) sayilar
+    with lock:
+        cevap = {"total": sorgu_sayisi, "last": gecmis[-5:]}
+    # Batuhan'in SQLite gecmisi varsa son sorgulari oradan aliyoruz,
+    # boylece sunucu kapanip acilsa da gecmis kaybolmuyor.
+    # gecmis_db.py yoksa ya da veritabani hata verirse bellektekiyle devam
+    try:
+        import gecmis_db
+        son = gecmis_db.son_sorgular(5)  # en yeni en basta geliyor
+        cevap["last"] = []
+        for zaman, kaynak, mesaj, skor, seviye in reversed(son):
+            cevap["last"].append([kaynak, mesaj[:60], skor])
+        with closing(gecmis_db.baglan(gecmis_db.DB_YOLU)) as db:
+            cevap["db_total"] = db.execute("SELECT COUNT(*) FROM sorgular").fetchone()[0]
+    except Exception:
+        pass
+    return cevap
 
 
 def client_ile_ilgilen(conn, addr):
