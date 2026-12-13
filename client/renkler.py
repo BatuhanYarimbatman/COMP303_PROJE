@@ -41,3 +41,18 @@ def skor_satiri(skor, seviye):
     # renkli bar + skor + seviye tek satirda
     r = seviye_rengi(seviye)
     return r + skor_bari(skor) + " " + KALIN + str(skor) + "/100  " + seviye + SIFIRLA
+
+
+# dedektor isimlerinin ekranda gorunen hali
+DEDEKTOR_ADI = {"usom": "USOM", "ml": "ML", "rules": "Kural"}
+
+
+def dokum_satiri(detaylar):
+    # [{"detector": "ml", "score": 86.7, ...}, ...] -> "USOM 0 | ML 87 | Kural 0"
+    # skorun hangi dedektorden geldigini tek bakista gormek icin
+    parcalar = []
+    for d in detaylar:
+        isim = DEDEKTOR_ADI.get(d["detector"], d["detector"])
+        skor = round(d["score"])
+        parcalar.append(isim + " " + skor_rengi(skor) + str(skor) + SIFIRLA)
+    return " | ".join(parcalar)

@@ -168,7 +168,9 @@ def izleyicilere_gonder(sozluk):
 def sms_isle(text, gonderen, kaynak):
     # hem client hem telefon bu fonksiyonu kullaniyor
     global sorgu_sayisi
-    if not isinstance(text, str) or text.strip() == "":
+    if not isinstance(text, str):
+        return {"error": "mesaj metin olmalı"}
+    if text.strip() == "":
         return {"error": "boş mesaj"}
     if len(text) > MAX_SMS:
         return {"error": "mesaj çok uzun (en fazla " + str(MAX_SMS) + " karakter)"}

@@ -6,7 +6,7 @@ import os
 
 # renkler.py ayni klasorde, Spyder'dan calistirinca da bulsun diye path'e ekliyoruz
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from renkler import skor_satiri, skor_rengi, KIRMIZI, GRI, KALIN, SIFIRLA
+from renkler import skor_satiri, skor_rengi, dokum_satiri, KIRMIZI, GRI, KALIN, SIFIRLA
 
 HOST = "127.0.0.1"
 PORT = 5050
@@ -39,6 +39,8 @@ def sonucu_yazdir(cevap):
         print(KIRMIZI + "Hata: " + cevap["error"] + SIFIRLA)
         return
     print("Risk skoru: " + skor_satiri(cevap["score"], cevap["level"]))
+    if cevap.get("details"):
+        print("  " + dokum_satiri(cevap["details"]))
     for r in cevap["reasons"]:
         print("  -", r)
     for u in cevap.get("warnings", []):
