@@ -3,6 +3,8 @@ import socket
 import json
 import sys
 import os
+import csv
+import time
 
 # renkler.py ayni klasorde, Spyder'dan calistirinca da bulsun diye path'e ekliyoruz
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
@@ -10,6 +12,10 @@ from renkler import skor_satiri, skor_rengi, dokum_satiri, KIRMIZI, GRI, KALIN, 
 
 HOST = "127.0.0.1"
 PORT = 5050
+CSV_DOSYASI = "sorgularim.csv"
+
+# bu oturumda sorduklarimiz, 'kaydet' yazinca csv'ye yaziliyor
+sorgularim = []
 
 # baska bilgisayardaki sunucuya baglanmak icin: python client/client.py 192.168.1.20 5050
 if len(sys.argv) > 1:
@@ -56,6 +62,17 @@ def istatistik_yazdir(cevap):
         print("  " + skor_rengi(skor) + str(skor).rjust(3) + SIFIRLA + "  " + kaynak.ljust(14) + " " + mesaj[:45])
 
 
+def csv_kaydet():
+    # utf-8-sig: Excel'de acinca Turkce harfler (ş, ğ, İ) bozuk cikmasin diye
+    # ayirici ; cunku Turkce Excel virgulu ondalik sayi icin kullaniyor
+    with open(CSV_DOSYASI, "w", newline="", encoding="utf-8-sig") as dosya:
+        yazici = csv.writer(dosya, delimiter=";")
+        yazici.writerow(["zaman", "mesaj", "skor", "seviye", "gerekceler"])
+        for satir in sorgularim:
+            yazici.writerow(satir)
+    print(str(len(sorgularim)) + " sorgu kaydedildi: " + os.path.abspath(CSV_DOSYASI))
+
+
 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 try:
     s.connect((HOST, PORT))
@@ -63,7 +80,7 @@ except OSError:
     print("Sunucuya bağlanılamadı (" + HOST + ":" + str(PORT) + "). Önce server.py'yi çalıştır.")
     sys.exit(1)
 
-print("Sunucuya baglandik. SMS'i yapistir, 'istatistik' yaz ya da 'q' ile cik.")
+print("Sunucuya baglandik. SMS'i yapistir. 'istatistik', 'kaydet' (csv) ya da 'q' ile cik.")
 
 try:
     while True:
@@ -89,6 +106,9 @@ try:
                 break
             istatistik_yazdir(cevap)
             continue
+        elif text == "kaydet":
+            csv_kaydet()
+            continue
 
         gonder(s, {"type": "check", "text": text})
         cevap = cevap_al(s)
@@ -96,6 +116,9 @@ try:
             print("Sunucu kapandı.")
             break
         sonucu_yazdir(cevap)
+        if "score" in cevap:
+            sorgularim.append([time.strftime("%Y-%m-%d %H:%M:%S"), text, cevap["score"],
+                               cevap["level"], " | ".join(cevap["reasons"])])
 except KeyboardInterrupt:
     print("\ncikiliyor...")
 except OSError:
