@@ -15,7 +15,12 @@ test_messages = [
     "Sayın müşterimiz, faturanızın son ödeme tarihi yarındır.",
     "Kargonuz teslim edilemedi. Adresinizi doğrulayın: https://bit.ly/example",
     "PTT kargo bildirimi: Ödemenizi tamamlayın https://ptt-odeme.net",
-    "e-Devlet hesabınız askıya alındı. https://edevlet-iade.org adresinden giriş yapın."
+    "e-Devlet hesabınız askıya alındı. https://edevlet-iade.org adresinden giriş yapın.",
+    # Normal banka, fatura ve operatör mesajları
+    "Sayın müşterimiz, hesabınıza 2500 TL yatırılmıştır. İşleminiz tamamlanmıştır.",
+    "Değerli abonemiz, Kasım ayı faturanız 450 TL olarak oluşturulmuştur.",
+    "Hediye internet paketiniz hattınıza tanımlanmıştır. İyi günlerde kullanın.",
+    "Kartınızla yaptığınız 750 TL tutarındaki alışveriş işlemi onaylanmıştır."
 ]
 
 for message in test_messages:

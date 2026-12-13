@@ -45,12 +45,13 @@ URGENCY = ["hemen", "acil", "derhal", "son gun", "son saat", "son dakika", "sure
            "48 saat", "bugun icinde", "gecikmeden", "kacirmayin", "sinirli sure", "son firsat"]
 THREAT = ["bloke", "askiya", "iptal edil", "kapatil", "haciz", "icra", "yasal islem",
           "cezai islem", "ek ucret", "faiz isle", "hesabiniz kisitla", "erisim kisitla",
-          "hesabiniz donduru", "ceza uygulan"]
+          "hesabiniz donduru", "ceza uygulan", "kullanima kapatil",
+          "kartiniz kapat", "hesabiniz kapat", "kartiniz bloke"]
 PRIZE = ["odul", "kazandiniz", "cekilis", "talihli", "tebrikler", "ikramiye", "cekilisle"]
 PRIZE_WEAK = ["hediye", "bedava", "ucretsiz", "bonus", "kupon"]
 MONEY = ["borc", "odeme", "odeyin", "odeyiniz", "ceza", "gecikme", "fatura", "bakiye", "iade",
          "para iadesi", "vergi", "harc", "gecis ucreti"]
-PARCEL = ["kargo", "gonderi", "paket", "teslim edilemedi", "teslimat", "adres bilgi", "dagitim"]
+PARCEL = ["kargo", "gonderi", "teslim edilemedi", "teslimat", "adres bilgi", "dagitim"]
 CREDENTIAL = ["sifre", "kart numara", "kart bilgi", "cvv", "son kullanma", "tc kimlik", "tckn",
               "hesap bilgi", "kimlik bilgi", "bilgilerinizi guncelle", "bilgilerinizi dogrula",
               "internet sube"]

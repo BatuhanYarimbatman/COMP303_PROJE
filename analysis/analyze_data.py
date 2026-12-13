@@ -130,6 +130,20 @@ if os.path.exists(usom_yolu):
     plt.title("Sahte alan adlarında en sık geçen kelimeler (USOM)")
     plt.xlabel("Kaç alan adında geçti")
     kaydet("6_sahte_alan_adi_kelimeleri.png")
+
+    # En sık görülen tam sahte domainler
+    domain_say = Counter()
+
+    for a in alan_adlari:
+        if not a.replace(".", "").isdigit():
+            domain_say[a] += 1
+
+    pd.Series(dict(domain_say.most_common(20))).iloc[::-1].plot.barh(
+        figsize=(9, 7), color="#3498db"
+    )
+    plt.title("USOM listesinde en sık görülen sahte domainler")
+    plt.xlabel("Kayıt sayısı")
+    kaydet("6b_en_sik_sahte_domainler.png")
 else:
     print("data/usom_cache.txt yok: USOM grafikleri atlandı")
 
