@@ -3,6 +3,7 @@
 import importlib
 import os
 import socket
+import subprocess
 import sys
 import urllib.request
 
@@ -43,14 +44,23 @@ model = os.path.join(KOK, "data", "model.pkl")
 if os.path.exists(model):
     tamam("data/model.pkl var")
 else:
-    sorun("data/model.pkl yok", "python detector/train_model.py ile modeli egit")
+    print("  data/model.pkl yok, asagida egitilecek")
 cache = os.path.join(KOK, "data", "usom_cache.txt")
 if os.path.exists(cache):
     with open(cache, encoding="utf-8", errors="ignore") as f:
         satir = sum(1 for _ in f)
     tamam("data/usom_cache.txt var (" + str(satir) + " satir)")
 else:
-    sorun("data/usom_cache.txt yok", "internet yoksa USOM listesi bos acilir; cache'i USB ile getir")
+    # yoksa github aynasindan indiriyoruz, sunucunun indirmesi 4-5 dk suruyor bu birkac saniye
+    print("  usom_cache.txt yok, indiriliyor...")
+    try:
+        from datetime import date
+        from scraper import usom_fetcher
+        liste = usom_fetcher.fetch_mirror()
+        usom_fetcher.save_cache(liste, date.today().isoformat())
+        tamam("data/usom_cache.txt indirildi (" + str(len(liste)) + " kayit)")
+    except Exception as e:
+        sorun("data/usom_cache.txt yok, indirilemedi", "internet olan yerde indirip USB ile getir")
 
 print("4) Dedektorler")
 try:
@@ -69,7 +79,18 @@ try:
             rapor = sinif().analyze(Message("Kargonuz bekliyor, hemen tiklayin: bit.ly/abc"))
             tamam(isim + " calisiyor (deneme mesajina " + str(round(rapor.score)) + ")")
         except Exception as e:
-            sorun(isim + " hata verdi: " + str(e), "sklearn surumu farkliysa modeli yeniden egit")
+            if isim != "ml":
+                sorun(isim + " hata verdi: " + str(e), "hatayi o dosyanin sahibine gonder")
+                continue
+            # sklearn surumu farkliysa model acilmiyor, yeniden egitip tekrar deniyoruz
+            print("  ml modeli acilmadi, yeniden egitiliyor...")
+            subprocess.run([sys.executable, os.path.join(KOK, "detector", "train_model.py")],
+                           cwd=KOK, capture_output=True)
+            try:
+                rapor = sinif().analyze(Message("Kargonuz bekliyor, hemen tiklayin: bit.ly/abc"))
+                tamam("ml yeniden egitildi, calisiyor (deneme mesajina " + str(round(rapor.score)) + ")")
+            except Exception as e:
+                sorun("ml hata verdi: " + str(e), "python detector/train_model.py calistir")
 except Exception as e:
     sorun("detector klasoru yuklenemedi: " + str(e), "komutu proje klasorunde calistir")
 
@@ -77,8 +98,12 @@ print("5) Internet (USOM)")
 try:
     urllib.request.urlopen("https://siberguvenlik.gov.tr", timeout=5)
     tamam("siberguvenlik.gov.tr'ye erisiliyor")
-except Exception as e:
-    sorun("siberguvenlik.gov.tr'ye erisilemiyor (" + str(e)[:60] + ")", "usom_cache.txt ile calisir, cache'in oldugundan emin ol")
+except Exception:
+    # site acilmazsa sunucu github aynasini kullaniyor, cache de varsa sorun yok
+    if os.path.exists(cache):
+        tamam("siberguvenlik.gov.tr acilmiyor ama usom_cache.txt var, sorun degil")
+    else:
+        sorun("siberguvenlik.gov.tr acilmiyor", "usom_cache.txt'yi USB ile getir")
 
 print("6) Portlar")
 # sunucu zaten aciksa 5050 dolu gorunur, once sunucuyu kapatip calistir

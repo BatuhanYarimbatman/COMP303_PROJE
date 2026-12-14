@@ -6,6 +6,7 @@ import json
 import sys
 import os
 import importlib
+import subprocess
 from contextlib import closing
 
 # proje klasorunu path'e ekliyoruz ki detector klasorunu bulsun
@@ -296,11 +297,25 @@ def client_ile_ilgilen(conn, addr):
     print("[-] ayrildi:", addr)
 
 
+def acilis_kontrol():
+    # windows'ta model.pkl acilmadi (sklearn 1.10 ile kaydedilmis, orada 1.9 vardi)
+    # boyle olursa modeli bir kere yeniden egitiyoruz, birkac saniye suruyor
+    kok = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for det in dedektorler:
+        if det.name == "ml" and getattr(det, "model", 1) is None:
+            print("ML modeli acilmadi, yeniden egitiliyor...")
+            subprocess.run([sys.executable, os.path.join(kok, "detector", "train_model.py")], cwd=kok)
+            det.model_yukle()
+        if det.name == "usom" and not getattr(det, "adresler", 1):
+            print("USOM listesi bos, arka planda indiriliyor (ilk seferde birkac dakika)")
+
+
 def main():
     port = PORT
     if len(sys.argv) > 1:
         port = int(sys.argv[1])  # python server/server.py 5051 gibi
 
+    acilis_kontrol()
     print("Yuklenen dedektorler:", [d.name for d in dedektorler])
 
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
