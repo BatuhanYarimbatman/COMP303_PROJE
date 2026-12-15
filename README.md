@@ -29,7 +29,9 @@ pip install -r requirements.txt
 python lab_kontrol.py
 ```
 
-lab_kontrol.py Python sürümünü, kütüphaneleri, model ve USOM dosyalarını, internet erişimini ve portları kontrol edip sorun varsa ne yapılacağını yazıyor. Model yüklenemezse (scikit-learn sürümü farklıysa) `python detector/train_model.py` ile birkaç saniyede yeniden eğitilebilir. Lab'da internet yoksa data/usom_cache.txt'yi önceden kopyalamak lazım.
+lab_kontrol.py Python sürümünü, kütüphaneleri, model ve USOM dosyalarını, internet erişimini ve portları kontrol edip sorun varsa ne yapılacağını yazıyor. Model açılmazsa (scikit-learn sürümü farklıysa, Windows'taki Anaconda'da böyle oldu) modeli kendisi yeniden eğitiyor, usom_cache.txt yoksa indiriyor. Sunucu da açılırken model açılmazsa yeniden eğitiyor. Lab'da internet yoksa data/usom_cache.txt'yi önceden kopyalamak lazım.
+
+Sunumdan önce: bir gün önce `python lab_kontrol.py` çalıştırıp "Her sey hazir" yazısını görelim, usom_cache.txt'yi USB'ye atalım. Lab'da klasörü kopyalayıp yine lab_kontrol.py, sonra sunucu ve iki client.
 
 Diğerleri:
 - Canlı izleme ekranı: `python client/canli_izle.py`
