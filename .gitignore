@@ -5,3 +5,5 @@ __pycache__/
 data/usom_cache.txt
 data/history.db
 tarama_sonucu.csv
+.idea/
+*.parquet

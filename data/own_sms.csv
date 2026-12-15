@@ -1,0 +1,97 @@
+text,label
+"Kargonuz teslim edilemedi. Adresinizi güncellemek için https://bit.ly/kargo123 adresine tıklayın.",spam
+"Son teslimat uyarısı! Kargo ücretinizi ödemek için https://bit.ly/odeme adresine girin.",spam
+"PTT kargonuz bekletiliyor. Teslimat için hemen ödeme yapın: https://ptt-odeme.net",spam
+"Kargonuz iade edilecek. Adresinizi doğrulayın ve bağlantıya tıklayın: https://bit.ly/dogrula",spam
+"Teslimatınız başarısız oldu. Yeniden gönderim için ücret ödeyin: https://kargo-odeme.com",spam
+"Kargo adresiniz hatalı. Bilgilerinizi güncellemek için hemen giriş yapın.",spam
+"Ücretsiz kargo kazandınız! Ödülünüzü almak için bağlantıya tıklayın.",spam
+"Dağıtım ücreti bekliyor. Ödemenizi bugün tamamlayın: https://bit.ly/ucret",spam
+"Son uyarı! Kargonuz iptal edilmeden önce adresinizi doğrulayın.",spam
+"Teslimatınız durduruldu. İşlemi tamamlamak için https://teslimat-destek.net adresine girin.",spam
+"Kargonuz dağıtıma çıkarılmıştır. İyi günler dileriz.",legitimate
+"Siparişiniz kargo firmasına teslim edilmiştir.",legitimate
+"Kargonuz bugün adresinize teslim edilecektir.",legitimate
+"Teslimatınız başarıyla tamamlanmıştır.",legitimate
+"Siparişinizin kargo takip bilgileri hesabınıza eklenmiştir.",legitimate
+"Kargonuz dağıtım merkezinden ayrılmıştır.",legitimate
+"Teslimat için adresinizde bulunmanızı rica ederiz.",legitimate
+"Siparişinizin tahmini teslim tarihi yarındır.",legitimate
+"Kargo takip numaranız ile gönderinizi takip edebilirsiniz.",legitimate
+"Ürününüz kargoya verildi. Bizi tercih ettiğiniz için teşekkür ederiz.",legitimate
+"Adınıza açılmış bir dava dosyası bulunmaktadır. Detaylar için hemen bağlantıya tıklayın.",spam
+"Hakkınızda icra takibi başlatılmıştır. Dosyanızı incelemek için giriş yapın.",spam
+"Son uyarı! Yasal işlem başlatılmadan önce ödemenizi tamamlayın.",spam
+"Uzlaşma dosyanız oluşturulmuştur. Bilgilerinizi doğrulamak için tıklayın.",spam
+"Adınıza açılan dava nedeniyle hesabınızdan ödeme alınacaktır. Hemen işlem yapın.",spam
+"İcra dosyanızın kapatılması için bugün ödeme yapmanız gerekmektedir.",spam
+"Mahkeme kararınız kesinleşti. Dosyanızı görüntülemek için https://bit.ly/dava-bilgi adresine girin.",spam
+"Yasal işlem başlatılmadan önce kimlik bilgilerinizi doğrulayın.",spam
+"Adınıza düzenlenen tebligat için https://hukuk-dosya.net adresinden giriş yapın.",spam
+"Hakkınızdaki icra dosyası için indirimli ödeme fırsatı! Hemen tıklayın.",spam
+"Mahkeme duruşmanızın tarihi 15 Ocak olarak belirlenmiştir.",legitimate
+"Hukuk bürosundan randevunuz için bilgilendirme mesajıdır.",legitimate
+"Dava dosyanızın durumu hakkında bilgilendirme yapılacaktır.",legitimate
+"Avukatınız sizinle görüşmek için yarın saat 14.00 için randevu oluşturdu.",legitimate
+"Mahkeme tarafından gönderilen resmi tebligat adresinize iletilmiştir.",legitimate
+"Dosyanızla ilgili belgeleri hukuk bürosundan teslim alabilirsiniz.",legitimate
+"Danışmanlık görüşmeniz için randevunuz onaylanmıştır.",legitimate
+"Mahkeme duruşmanızın saati değişmiştir. Yeni saat için avukatınızla iletişime geçin.",legitimate
+"İcra dosyanızla ilgili ödeme makbuzu tarafınıza gönderilmiştir.",legitimate
+"Hukuk danışmanınız talebiniz üzerine sizinle iletişime geçecektir.",legitimate
+"Hesabınızdan 850,00 TL tutarında harcama yapılmıştır. Güncel bakiye: 2.140,25 TL.",legitimate
+"Kartınızla A101 işletmesinde 143,90 TL alışveriş yapıldı.",legitimate
+"Hesabınıza 5.000,00 TL havale geldi. Gönderen: AHMET Y.",legitimate
+"Maaşınız hesabınıza yatırılmıştır. Güncel bakiyeniz 18.250,40 TL.",legitimate
+"ATM'den 500 TL nakit çekim işlemi gerçekleştirildi.",legitimate
+"Kredi kartı ekstreniz oluşturulmuştur. Son ödeme tarihi 25.12.2026, asgari tutar 450,00 TL.",legitimate
+"Mobil şifreniz başarıyla değiştirildi. İşlemi siz yapmadıysanız bankayı arayın.",legitimate
+"Hesap özetiniz mobil uygulamada sizi bekliyor.",legitimate
+"Elektrik faturanız 365,20 TL olarak oluşmuştur. Son ödeme tarihi 28.12.2026.",legitimate
+"Doğalgaz faturanız kesilmiştir. Tutar: 512,75 TL, son ödeme 03.01.2027.",legitimate
+"Su faturanız 98,40 TL. Son ödeme tarihi 15/12/2026.",legitimate
+"İnternet faturanız 299,90 TL, son ödeme tarihi 20 Aralık'tır.",legitimate
+"Cep telefonu faturanız hazırlandı: 175,00 TL. Ödeme için uygulamayı kullanabilirsiniz.",legitimate
+"Faturanız otomatik ödeme talimatınız ile ödenmiştir. Teşekkür ederiz.",legitimate
+"Aidat ödemeniz alınmıştır. Teşekkür ederiz.",legitimate
+"Hattınıza 5 GB internet paketi tanımlanmıştır. Geçerlilik: 30 gün.",legitimate
+"Kalan internet kullanımınızın %80'ini kullandınız.",legitimate
+"Paket yenilemeniz başarıyla gerçekleşti. Kalan dakika: 750.",legitimate
+"Numaranıza 2 GB bonus internet eklendi.",legitimate
+"Tarifenizin dönem sonuna 3 gün kalmıştır.",legitimate
+"Randevunuz 18 Aralık Cuma saat 14:30'a alınmıştır. İptal için 182'yi arayabilirsiniz.",legitimate
+"Yarın saat 09:00'daki muayene randevunuzu hatırlatırız.",legitimate
+"Tahlil sonuçlarınız hazırdır. e-Nabız üzerinden görüntüleyebilirsiniz.",legitimate
+"Diş randevunuz yarın 11:00'dedir.",legitimate
+"Siparişiniz hazırlanıyor. Tahmini teslimat tarihi 17 Aralık.",legitimate
+"Kargonuz şubemize ulaşmıştır, bugün 18:00'a kadar teslim alabilirsiniz.",legitimate
+"Sipariş no 482910 kargoya verildi. Takip numarası: 7788123.",legitimate
+"İade talebiniz alınmıştır. Tutar 3 iş günü içinde hesabınıza yatırılacaktır.",legitimate
+"Doğrulama kodunuz 391827. Bu kodu kimseyle paylaşmayın.",legitimate
+"Giriş onay kodunuz: 550312. 3 dakika geçerlidir.",legitimate
+"Toplantı yarın 10:00'da, sunum dosyasını getirmeyi unutma.",legitimate
+"Akşam servis 18:30'da kalkıyor, geç kalma.",legitimate
+"Okul servisi bugün 15 dakika gecikecek.",legitimate
+"Ödevi bugün teslim ediyoruz, hazır mısın?",legitimate
+"Çarşamba günü veli toplantısı var, saat 17:00.",legitimate
+"Eve gelirken süt ve ekmek alır mısın?",legitimate
+"Doğum günün kutlu olsun, yarın akşam yemeğe bekliyoruz.",legitimate
+"Kredi kartı borcunuzun asgari tutarı ödenmiştir. Teşekkür ederiz.",legitimate
+"Ziraat Bankası: Hesabınıza 1.200,00 TL EFT geldi.",legitimate
+"Garanti BBVA: Kartınızla 64,50 TL Starbucks alışverişi yapıldı.",legitimate
+"Vodafone: Faturanız 220,00 TL, son ödeme tarihi 22 Aralık.",legitimate
+"Ziraat Bankası: Kartınız geçici olarak bloke edilmiştir. Açmak için hemen giriş yapın: ziraat-guvenli.com",spam
+"Garanti BBVA: Hesabınızda şüpheli işlem tespit edildi. Doğrulamak için tıklayın: garanti-dogrula.top",spam
+"Elektrik faturanız ödenmediği için aboneliğiniz iptal edilecek. Hemen ödeyin: enerji-odeme.xyz",spam
+"Turkcell hediye 20 GB internet kazandınız! Almak için tıklayın: turkcell-hediye.click",spam
+"Faturanız için son gün bugün! Ödeme yapmazsanız hattınız kapatılacak: bit.ly/fatura-ode",spam
+"HGS bakiyeniz yetersiz, 48 saat içinde ödenmezse ceza uygulanacaktır: hgs-odeme.cfd",spam
+"e-Devlet: Vergi iadeniz onaylandı. IBAN bilgilerinizi girin: edevlet-iade.top",spam
+"Yurtiçi Kargo: gönderiniz adres hatası nedeniyle bekliyor, güncellemek için tıklayın: yurtici-adres.shop",spam
+"Kredi kartı limitiniz artırıldı! Onaylamak için kart bilgilerinizi girin: kart-limit.icu",spam
+"SGK borcunuz nedeniyle haciz işlemi başlatılacak. Son gün yarın: sgk-borc-sorgu.site",spam
+"PTT: paketiniz gümrükte bekliyor, ücret ödemesi için: ptt-gumruk.vip",spam
+"Tebrikler! 25.000 TL çekiliş ikramiyesi kazandınız. Hemen tıklayın: kazan-hediye.live",spam
+"Bankanız adına arıyoruz, doğrulama kodunuzu bize iletin aksi halde hesabınız kapatılacak.",spam
+"Trafik cezanız indirimli ödenebilir, son gün yarın: e-ceza-odeme.buzz",spam
+"Hesabınız askıya alınmak üzere. Bilgilerinizi hemen güncelleyin: hesap-dogrula.xyz",spam
