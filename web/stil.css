@@ -49,11 +49,13 @@ button { cursor: pointer; }
 .dugme { min-height: 50px; padding: 12px 26px; border: 0; border-radius: 99px; background: var(--koyu); color: white; font-weight: 700; }
 .dugme:hover { background: #45312a; }
 .dugme:disabled { opacity: .55; cursor: default; }
+.seftali .dugme:not(.acik) { background: var(--turuncu); color: var(--koyu); }
+.seftali .dugme:not(.acik):hover { background: #ff8450; }
 .dugme.acik { background: transparent; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
 .dugme.acik:hover { background: #1d13101a; }
 .haplar { display: flex; flex-wrap: wrap; gap: 8px; }
-.hap { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 99px; background: #ffffff70; font-weight: 600; font-size: 15px; }
-.hap:hover { background: white; }
+.hap { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 99px; background: white; font-weight: 600; font-size: 15px; }
+.hap:hover { background: #ffd2bb; }
 .hap[aria-pressed=true] { background: var(--koyu); color: white; }
 textarea { display: block; width: 100%; min-height: 132px; padding: 16px 18px; border: 2px solid var(--koyu); border-radius: 18px; background: white; resize: vertical; }
 label { font-weight: 700; }
@@ -66,14 +68,14 @@ label { font-weight: 700; }
 
 /* ana sayfa: telefon */
 .kahraman { padding-block: clamp(34px, 5vw, 68px) 0; overflow: hidden; }
-.kahraman .iki { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: end; }
+.kahraman .iki { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
 .form { padding-bottom: clamp(34px, 5vw, 68px); }
 .form form { margin-top: 28px; }
 .form label { display: block; margin-bottom: 8px; }
 .form .alt { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 14px 0 24px; }
 .telefon { width: min(100%, 352px); margin-inline: auto; padding: 12px 12px 0; border-radius: 50px 50px 0 0; background: #120b09;
-  box-shadow: inset 0 0 0 2px #54423a, 26px 30px 0 #d94a10; }
-.ekran { display: flex; flex-direction: column; height: 540px; border-radius: 39px 39px 0 0; background: #f4f1ef; overflow: hidden; }
+  box-shadow: inset 0 0 0 2px #54423a, 26px 30px 0 var(--turuncu); }
+.ekran { display: flex; flex-direction: column; height: 560px; border-radius: 39px 39px 0 0; background: #f4f1ef; overflow: hidden; }
 .durumcubugu { display: flex; justify-content: space-between; padding: 13px 28px 6px; font-size: 14px; font-weight: 700; }
 .durumcubugu i { width: 86px; height: 24px; border-radius: 99px; background: #120b09; }
 .gonderen { padding: 8px 0 12px; text-align: center; font-size: 14px; border-bottom: 1px solid #ddd5d0; }
@@ -87,9 +89,9 @@ mark { background: linear-gradient(#ffc9ae, #ffc9ae) no-repeat 0 / 0 100%; color
 mark.link { background-image: linear-gradient(#f8b8c2, #f8b8c2); font-weight: 700; }
 @keyframes ciz { to { background-size: 100% 100%; } }
 .isaretnot { margin-top: 10px; font-size: 13px; color: #69574e; }
-.karar { padding: 18px 20px 20px; background: var(--r, #69574e); color: white; transition: background .3s; }
-.karar strong { display: block; font-size: 54px; font-weight: 800; font-stretch: 112%; line-height: 1; font-variant-numeric: tabular-nums; }
-.karar span { font-weight: 700; font-size: 17px; }
+.karar { display: flex; align-items: center; gap: 14px; margin: 6px 10px 4px; padding: 14px 18px; border-radius: 20px; background: var(--r, #69574e); color: white; transition: background .3s; }
+.karar strong { font-size: 60px; font-weight: 800; font-stretch: 112%; line-height: 1; font-variant-numeric: tabular-nums; }
+.karar span { font-weight: 700; font-size: 19px; line-height: 1.15; }
 
 /* sonuc */
 .ozet { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: clamp(24px, 5vw, 64px); align-items: center; }
@@ -186,7 +188,7 @@ input[type=range] { width: 100%; height: 32px; accent-color: var(--koyu); }
   .ust nav a { padding: 9px 10px; font-size: 15px; }
   .iki, .kahraman .iki, .uc, .ozet, .konular { grid-template-columns: minmax(0, 1fr); }
   .form { padding-bottom: 6px; }
-  .telefon { box-shadow: inset 0 0 0 2px #54423a, 14px 20px 0 #d94a10; }
+  .telefon { box-shadow: inset 0 0 0 2px #54423a, 14px 20px 0 var(--turuncu); }
   .ekran { height: 500px; }
   .kadran { max-width: 280px; margin-inline: auto; }
   .sayilar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
