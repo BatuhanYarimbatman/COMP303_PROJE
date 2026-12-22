@@ -17,7 +17,7 @@ from detector.models import Message, RiskReport
 from detector.base import kayitli_dedektorler
 import telefon  # web sayfasi ve telefondan gelen sms'ler (ayni klasorde)
 import gecmis_db
-from web_veri import INTERNETTE
+from web_veri import INTERNETTE, kelimeleri_al
 
 HOST = "0.0.0.0"   # baska bilgisayardan da baglanilabilsin diye
 PORT = 5050
@@ -325,6 +325,7 @@ def acilis_kontrol():
             det.model_yukle()
         if det.name == "usom" and not getattr(det, "adresler", 1):
             print("USOM listesi bos, arka planda indiriliyor (ilk seferde birkac dakika)")
+    kelimeleri_al(dedektorler)
 
 
 def main():

@@ -4,6 +4,7 @@ import io
 import json
 import multiprocessing
 import os
+import re
 import sys
 import threading
 import time
@@ -33,6 +34,8 @@ GRUPLAR = [("baski", rules.URGENCY + rules.THREAT), ("vaat", rules.PRIZE + rules
            ("para", rules.MONEY), ("kargo", rules.PARCEL), ("bilgi", rules.CREDENTIAL),
            ("tikla", rules.CTA)]
 
+bilinen_kelimeler = set()  # modelin egitimde gordugu kelimeler, sunucu acilirken doluyor
+
 tarama_lock = threading.Lock()  # ayni anda tek toplu tarama, sunucu bogulmasin
 
 
@@ -42,7 +45,8 @@ def isaretle(text):
     for link in Message(text).links:
         yer = text.find(str(link))
         if yer >= 0:
-            bulunan.append([yer, yer + len(link), "link"])
+            # kurumun kendi adresi (migros.com.tr) kirmizi gorunmesin
+            bulunan.append([yer, yer + len(link), "resmi" if rules.resmi_mi(link.domain) else "link"])
 
     sade = rules.katla(text)
     if len(sade) == len(text):  # harf sayisi degistiyse yerler kayar, o zaman sadece linkler
@@ -60,10 +64,34 @@ def isaretle(text):
     return temiz
 
 
+def kelimeleri_al(dedektorler):
+    # vectorizer'in sozlugunde "kargo teslim" gibi ikililer de var, sadece tek kelimeler lazim
+    for det in dedektorler:
+        model = getattr(det, "model", None)
+        if det.name == "ml" and model is not None:
+            sozluk = model.named_steps["tfidf"].vocabulary_
+            bilinen_kelimeler.update(rules.katla(k) for k in sozluk if " " not in k)
+
+
+def neden_belirsiz(text):
+    # "123456", sadece link ya da ingilizce mesaj gelince model tahmin yapamiyor,
+    # dusuk skoru "temiz" diye gostermek yanlis olur. "" donerse sorun yok
+    for link in Message(text).links:
+        text = text.replace(str(link), " ")
+    kelimeler = re.findall("[a-z]{2,}", rules.katla(text))
+    if not kelimeler:
+        return "kisa"
+    taninan = sum(k in bilinen_kelimeler for k in kelimeler)
+    if bilinen_kelimeler and taninan / len(kelimeler) < 0.25:
+        return "dil"
+    return ""
+
+
 def ayrinti_ekle(text, sonuc):
     # tek mesajlik sayfada gosterilen ek bilgiler
     if "error" not in sonuc:
         sonuc["marks"] = isaretle(text)
+        sonuc["unsure"] = neden_belirsiz(text) if sonuc["level"] == "DÜŞÜK" else ""
         sonuc["rules"] = [[agirlik, neden] for agirlik, neden in rules.degerlendir(Message(text))[1]]
     return sonuc
 

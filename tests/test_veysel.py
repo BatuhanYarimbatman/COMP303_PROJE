@@ -214,6 +214,13 @@ class SunucuTesti(unittest.TestCase):
         # sayfada alti cizilecek yerler
         self.assertIn([len("PTT kargonuz teslim edilemedi: "), 47, "link"], kotu["marks"])
 
+    def test_taninmayan_mesaj(self):
+        # dusuk skoru "temiz" diye gostermeyelim
+        for metin, beklenen in (("123456", "kisa"), ("Hi how are you today my friend", "dil"), ("Kanka yarın lab kaçta?", "")):
+            self.assertEqual(json.loads(self.web("/kontrol", metin))["unsure"], beklenen)
+        reklam = json.loads(self.web("/kontrol", "Migros'ta hafta sonu %30 indirim! migros.com.tr"))
+        self.assertEqual(reklam["marks"][-1][2], "resmi")
+
     def toplu(self, ad, icerik):
         istek = urllib.request.Request("http://127.0.0.1:" + str(WEB_TEST_PORT) + "/toplu",
                                        data=json.dumps({"name": ad, "content": icerik}).encode("utf-8"))

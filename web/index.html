@@ -81,7 +81,8 @@
 const ORNEKLER = [
   ["Sahte kargo", "PTT", "PTT: Kargonuz adres eksikliği nedeniyle teslim edilemedi. Bilgilerinizi güncelleyin: ptt-teslimat.xyz"],
   ["Sahte e-Devlet", "E-DEVLET", "e-Devlet: İade ödemeniz onaylandı. Almak için: e-devlet-2019-son-iade.com"],
-  ["Sahte çekiliş", "+90 555 000 00 00", "Tebrikler! Çekilişte 5.000 TL kazandınız, hemen tıklayın bit.ly/odul5000"],
+  ["Sahte kampanya", "GRATIS", "Gratis yılbaşı hediyesi! 1.500 TL hediye çekiniz hazır, hemen alın: gratis-hediye.xyz"],
+  ["Gerçek kampanya", "GRATIS", "Bu hafta sonu Gratis'te tüm makyaj ürünlerinde %30 indirim! Mağazalarda ve gratis.com'da. B016"],
   ["Gerçek fatura", "ELEKTRİK", "Aralık ayı elektrik faturanız 412,50 TL. Son ödeme tarihi 28.12.2026."],
   ["Arkadaş mesajı", "Kanka", "Kanka yarın lab kaçtaydı, 9'da mı başlıyor?"]
 ];
@@ -92,6 +93,12 @@ const SOZLER = {
 };
 
 const REKLAM = ["Reklam gibi duruyor", "Dolandırıcılık işareti bulmadık. Yine de bit.ly gibi kısa linklerin nereye gittiği belli olmaz, kampanyaya kurumun kendi sitesinden bak."];
+
+// skor dusuk ama model mesaji taniyamadi, "temiz" demeyelim
+const BELIRSIZ = {
+  kisa: ["Karar vermek için yeterli yazı yok", "Mesajın tamamını yapıştırırsan daha doğru sonuç çıkar. Link varsa sadece kara listeye ve adresine bakabildik."],
+  dil: ["Bu mesajı pek tanıyamadık", "Model sadece Türkçe SMS öğrendi. Kelimelerin çoğunu hiç görmediği için düşük skora güvenme."]
+};
 
 const kutu = bul("mesaj");
 const kadran = kadranKur(bul("kadran"));
@@ -133,17 +140,18 @@ function maddeler(id, yazilar) {
 function sonucGoster(yazi, s) {
   const d = {};
   for (const x of s.details) d[x.detector] = x;
-  const renk = "r-" + s.level;
+  const renk = s.unsure ? "r-BELİRSİZ" : "r-" + s.level;
 
   balonDoldur(yazi, s.marks);
-  bul("isaretnot").textContent = s.marks.length ? s.marks.length + " yer işaretlendi" : "";
+  const supheli = s.marks.filter(m => m[2] !== "resmi").length;
+  bul("isaretnot").textContent = supheli ? supheli + " yer işaretlendi" : "";
   bul("karar").className = "karar " + renk;
-  bul("seviye").textContent = s.level + " RİSK";
+  bul("seviye").textContent = s.unsure ? "EMİN DEĞİLİZ" : s.level + " RİSK";
   sayarakYaz(s.score);
 
   bul("sonuc").hidden = false;
   kadran(s.score);
-  const soz = s.reklam ? REKLAM : SOZLER[s.level];
+  const soz = s.unsure ? BELIRSIZ[s.unsure] : s.reklam ? REKLAM : SOZLER[s.level];
   bul("baslik").textContent = soz[0];
   bul("oneri").textContent = soz[1];
 
@@ -162,8 +170,11 @@ function sonucGoster(yazi, s) {
   if (!d.usom) bul("usomskor").textContent = yok;
   else if (d.usom.score === 100) bul("usomskor").textContent = "Listede";
   else bul("usomskor").textContent = d.usom.reasons.length ? "Yükleniyor" : "Temiz";
-  const linkVar = s.marks.some(m => m[2] === "link");
-  maddeler("usom", d.usom && d.usom.reasons.length ? d.usom.reasons : [linkVar ? "Mesajdaki link listede yok. Yeni açılmış sahte bir site olabilir, o yüzden diğer ikisine de bakıyoruz." : "Mesajda link yok."]);
+  const linkler = s.marks.filter(m => m[2] === "link" || m[2] === "resmi");
+  let linkYazi = "Mesajda link yok.";
+  if (linkler.some(m => m[2] === "link")) linkYazi = "Mesajdaki link listede yok. Yeni açılmış sahte bir site olabilir, o yüzden diğer ikisine de bakıyoruz.";
+  else if (linkler.length) linkYazi = "Link listede yok, kurumun kendi adresi.";
+  maddeler("usom", d.usom && d.usom.reasons.length ? d.usom.reasons : [linkYazi]);
 
   bul("mlskor").textContent = d.ml ? Math.round(d.ml.score) : yok;
   maddeler("ml", d.ml ? d.ml.reasons : []);
