@@ -34,7 +34,7 @@ def kelimeler(mesajlar):
 
 spam, normal = kelimeler(df[df.spam == 1]["mesaj"]), kelimeler(df[df.spam == 0]["mesaj"])
 tablo = pd.DataFrame({"spam": spam, "normal": normal}).fillna(0).astype(int)
-tablo = tablo.drop(["urltoken", "numtoken", "kisaltilmislink", "icin", "bilgi"], errors="ignore")
+tablo = tablo.drop(["urltoken", "numtoken", "kisaltilmislink", "icin", "için", "bilgi"], errors="ignore")
 tablo["fark"] = tablo["spam"] - tablo["normal"]
 tablo = tablo.sort_values("fark", ascending=False).head(10)
 
@@ -55,6 +55,7 @@ with open(os.path.join(KOK, "data", "metrics.json"), encoding="utf-8") as f:
 
 veri = {
     "sms": {"normal": int((df.spam == 0).sum()), "spam": int((df.spam == 1).sum()),
+            "reklam": int((df.spam == 2).sum()),
             "uzunluk_normal": int(uzunluk[0]), "uzunluk_spam": int(uzunluk[1]),
             "dilim_normal": dilimler.loc[0].tolist(), "dilim_spam": dilimler.loc[1].tolist()},
     "kelimeler": [[YAZILIS.get(k, k), int(s.spam), int(s.normal)] for k, s in tablo.iterrows()],

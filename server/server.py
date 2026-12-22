@@ -119,6 +119,9 @@ def skor_formulu(raporlar):
     # biri hata verip atlandiysa kalanin agirligi 1'e tamamlansin
     if toplam_agirlik > 0:
         skor = skor / toplam_agirlik
+    # sahte marka adresi (rossmann-hediye.xyz) ya da bahis varsa mesaj reklam gibi yazilsa da YUKSEK
+    if "rules" in raporlar:
+        skor = max(skor, raporlar["rules"].en_az)
     return round(skor)
 
 
@@ -151,7 +154,9 @@ def skor_hesapla(text):
     detay = []
     for isim in raporlar:
         detay.append(raporlar[isim].to_dict())
-    return {"score": skor, "level": seviye, "reasons": gerekceler,
+    # skor dusukse ve model reklama benzettiyse ekranda "reklam" yazabiliriz
+    reklam = seviye == "DÜŞÜK" and "ml" in raporlar and raporlar["ml"].reklam
+    return {"score": skor, "level": seviye, "reklam": bool(reklam), "reasons": gerekceler,
             "warnings": uyarilar, "details": detay}
 
 

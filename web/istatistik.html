@@ -49,7 +49,7 @@
         <div class="cubuklar" id="tuzaklar"></div>
       </div>
       <div>
-        <h2>Spam'de olup normalde olmayan kelimeler</h2>
+        <h2>Dolandırıcı mesajlarda öne çıkan kelimeler</h2>
         <p class="giris">Eğitim verimizde kaç mesajda geçtiği.</p>
         <div class="cubuklar" id="kelimeler"></div>
       </div>
@@ -59,15 +59,15 @@
   <section class="bant seftali">
     <div class="iki">
       <div>
-        <h2 id="uzunlukbaslik">Spam mesajları daha uzun</h2>
+        <h2 id="uzunlukbaslik">Dolandırıcı mesajlar daha uzun</h2>
         <p class="giris" id="uzunlukyazi"></p>
-        <div class="aciklama"><span style="--renk:var(--normal)">Normal</span><span style="--renk:var(--spam)">Spam</span></div>
+        <div class="aciklama"><span style="--renk:var(--normal)">Normal</span><span style="--renk:var(--spam)">Dolandırıcı</span></div>
         <div class="sutunlar" id="uzunluklar"></div>
         <p class="soluk eksen">Mesajdaki karakter sayısı</p>
       </div>
       <div>
         <h2 id="mlbaslik">Model ne kadar doğru?</h2>
-        <p class="giris">Eğitimde hiç görmediği 175 mesajda denedik. Hataların çoğu, normal mesaja yanlışlıkla spam demesi.</p>
+        <p class="giris">Eğitimde hiç görmediği 195 mesajda denedik. Hataların çoğu dolandırıcıyı kaçırması, o yüzden modele tek başına güvenmeyip kurallara ve USOM'a da bakıyoruz.</p>
         <div class="matris" id="matris"></div>
       </div>
     </div>
@@ -143,28 +143,30 @@ fetch("/analiz.json").then(c => c.json()).then(function (a) {
   const yuzde = n => "%" + (n / a.usom.toplam * 100).toFixed(1).replace(".", ",");
   cubuklar(bul("uzantilar"), a.usom.uzantilar.map(([ad, n]) => [ad, n, "Listenin " + yuzde(n) + " kadarı"]), "var(--koyu)");
   cubuklar(bul("tuzaklar"), a.usom.tuzaklar);
-  cubuklar(bul("kelimeler"), a.kelimeler.map(([ad, s, n]) => [ad, s, s + " spam, " + n + " normal mesajda"]));
+  cubuklar(bul("kelimeler"), a.kelimeler.map(([ad, s, n]) => [ad, s, s + " dolandırıcı, " + n + " normal mesajda"]));
 
   const s = a.sms;
-  bul("uzunlukyazi").textContent = "Spam ortalama " + s.uzunluk_spam + ", normal mesaj " + s.uzunluk_normal + " karakter. "
-    + sayi(s.spam + s.normal) + " mesajlık veri setinden.";
-  const enBuyuk = Math.max(...s.dilim_spam, ...s.dilim_normal);
+  bul("uzunlukyazi").textContent = "Dolandırıcı mesaj ortalama " + s.uzunluk_spam + ", normal mesaj " + s.uzunluk_normal + " karakter. "
+    + s.spam + " dolandırıcı ve " + s.normal + " normal mesajdan. " + s.reklam + " reklam ayrı sınıf, burada yok.";
+  // iki sinifta mesaj sayisi cok farkli, o yuzden adet degil kendi icindeki pay
+  const pay = [s.dilim_normal.map(n => n / s.normal), s.dilim_spam.map(n => n / s.spam)];
+  const enBuyuk = Math.max(...pay[0], ...pay[1]);
   s.dilim_spam.forEach(function (n, i) {
     const sutun = eleman("div");
-    [[s.dilim_normal[i], "normal"], [n, "spam"]].forEach(function ([deger, renk]) {
+    [[pay[0][i], "normal"], [pay[1][i], "spam"]].forEach(function ([deger, renk]) {
       const c = eleman("i");
       c.style.height = deger / enBuyuk * 100 + "%";
       c.style.setProperty("--renk", "var(--" + renk + ")");
       sutun.append(c);
     });
     sutun.append(eleman("em", i === 8 ? "200+" : i * 25));
-    sutun.dataset.ipucu = s.dilim_normal[i] + " normal, " + n + " spam";
+    sutun.dataset.ipucu = s.dilim_normal[i] + " normal, " + n + " dolandırıcı";
     bul("uzunluklar").append(sutun);
   });
 
   const [[dn, yanlis], [kacan, ds]] = a.ml.matris;
   bul("mlbaslik").textContent = "Model %" + (a.ml.dogruluk * 100).toFixed(1).replace(".", ",") + " doğru";
-  [[ds, "spam'i yakaladı", "iyi"], [kacan, "spam'i kaçırdı"], [yanlis, "normal mesaja yanlış alarm verdi"], [dn, "normal mesajı doğru bildi", "iyi"]].forEach(function ([n, yazi, sinif]) {
+  [[ds, "dolandırıcıyı yakaladı", "iyi"], [kacan, "dolandırıcıyı kaçırdı"], [yanlis, "normal mesaja ya da reklama yanlış alarm verdi"], [dn, "normal mesajı ya da reklamı doğru bildi", "iyi"]].forEach(function ([n, yazi, sinif]) {
     const d = eleman("div", undefined, sinif);
     d.append(eleman("span", n, "buyuk"), yazi);
     bul("matris").append(d);

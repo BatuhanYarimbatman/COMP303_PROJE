@@ -91,6 +91,8 @@ const SOZLER = {
   "DÜŞÜK": ["Şüpheli bir şey görünmüyor", "Üç dedektör de önemli bir işaret bulmadı. Yine de tanımadığın birine şifre ve kod verme."]
 };
 
+const REKLAM = ["Reklam gibi duruyor", "Dolandırıcılık işareti bulmadık. Yine de bit.ly gibi kısa linklerin nereye gittiği belli olmaz, kampanyaya kurumun kendi sitesinden bak."];
+
 const kutu = bul("mesaj");
 const kadran = kadranKur(bul("kadran"));
 let sayac;
@@ -141,12 +143,15 @@ function sonucGoster(yazi, s) {
 
   bul("sonuc").hidden = false;
   kadran(s.score);
-  bul("baslik").textContent = SOZLER[s.level][0];
-  bul("oneri").textContent = SOZLER[s.level][1];
+  const soz = s.reklam ? REKLAM : SOZLER[s.level];
+  bul("baslik").textContent = soz[0];
+  bul("oneri").textContent = soz[1];
 
   const formul = [];
   if (d.usom && d.usom.score === 100) {
     formul.push(eleman("span", "Link USOM listesinde"), "=");
+  } else if (d.ml && d.rules && s.score > Math.round(0.7 * d.ml.score + 0.3 * d.rules.score) + 1) {
+    formul.push(eleman("span", "Kurallar kesin bir işaret buldu, skor en az " + s.score), "=");
   } else if (d.ml && d.rules) {
     formul.push(eleman("span", "0,7 × " + sayi(d.ml.score) + " ML"), "+", eleman("span", "0,3 × " + sayi(d.rules.score) + " kural"), "=");
   }

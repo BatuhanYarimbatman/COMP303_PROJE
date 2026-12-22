@@ -7,6 +7,7 @@ import re
 import warnings
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.naive_bayes import MultinomialNB
@@ -27,6 +28,7 @@ EXTRA_CSV = DATA_DIR / "own_sms.csv"       # bizim topladığımız / yazdığı
 OWN_WEIGHT = 3
 
 SPAM_ETIKETLERI = {"spam", "1", "1.0", "true", "dolandirici", "dolandırıcı", "smishing"}
+REKLAM_ETIKETLERI = {"reklam", "2"}
 NORMAL_ETIKETLERI = {"ham", "normal", "0", "0.0", "false", "legit", "legitimate", "mesaj"}
 
 
@@ -58,7 +60,7 @@ def build_pipeline(analyzer="word", ngram_range=(1, 2), alpha=0.5):
 
 
 def load_dataset(with_weights=False):
-    """CSV'lerden (mesajlar, etiketler) döndürür; etiket 1 = spam, 0 = normal.
+    """CSV'lerden (mesajlar, etiketler) döndürür; etiket 0 = normal, 1 = dolandırıcı, 2 = reklam.
     with_weights=True ise üçüncü olarak ağırlık listesi de döner (own_sms.csv -> OWN_WEIGHT)."""
     kayitlar = {}  # mesaj -> (etiket, ağırlık); aynı mesaj iki kez gelirse sonuncusu geçerli
     for yol, agirlik in ((TRAIN_CSV, 1), (EXTRA_CSV, OWN_WEIGHT)):
@@ -76,6 +78,8 @@ def load_dataset(with_weights=False):
                 kayitlar[metin] = (1, agirlik)
             elif etiket in NORMAL_ETIKETLERI:
                 kayitlar[metin] = (0, agirlik)
+            elif etiket in REKLAM_ETIKETLERI:
+                kayitlar[metin] = (2, agirlik)
     if not kayitlar:
         raise ValueError("Eğitim verisi bulunamadı (data/turkish_sms.csv)")
     metinler = list(kayitlar)
@@ -117,7 +121,8 @@ class MLDetector(Detector):
             tfidf = self.model.named_steps["tfidf"]
             nb = self.model.named_steps["classifier"]
             spam = list(nb.classes_).index(1)
-            fark = nb.feature_log_prob_[spam] - nb.feature_log_prob_[1 - spam]
+            digerleri = np.delete(nb.feature_log_prob_, spam, axis=0).max(axis=0)  # normal ve reklam
+            fark = nb.feature_log_prob_[spam] - digerleri
             satir = tfidf.transform([metin]).tocoo()
             adlar = tfidf.get_feature_names_out()
             puanli = sorted(((v * fark[c], adlar[c]) for v, c in zip(satir.data, satir.col)),
@@ -138,10 +143,12 @@ class MLDetector(Detector):
             return RiskReport(self.name, 0, ["Boş mesaj"])
 
         siniflar = list(self.model.classes_)
-        olasilik = self.model.predict_proba([metin])[0][siniflar.index(1)]
-        skor = round(float(olasilik) * 100, 1)
-        gerekceler = [f"Makine öğrenmesi modeli spam olasılığını %{skor:.1f} buldu"]
+        olasiliklar = self.model.predict_proba([metin])[0]
+        skor = round(float(olasiliklar[siniflar.index(1)]) * 100, 1)  # reklam olması skoru artırmaz
+        gerekceler = [f"Makine öğrenmesi modeli dolandırıcılık olasılığını %{skor:.1f} buldu"]
         ifadeler = self.one_cikan_ifadeler(metin)
         if ifadeler and skor >= 30:
-            gerekceler.append("Spam'e işaret eden ifadeler: " + ", ".join(ifadeler))
-        return RiskReport(self.name, skor, gerekceler)
+            gerekceler.append("Dolandırıcılığa işaret eden ifadeler: " + ", ".join(ifadeler))
+        rapor = RiskReport(self.name, skor, gerekceler)
+        rapor.reklam = 2 in siniflar and olasiliklar.argmax() == siniflar.index(2)
+        return rapor

@@ -103,6 +103,8 @@ class RiskReport:
         if reasons is None:
             reasons = []
         self.reasons = reasons
+        self.reklam = False       # ml dolduruyor: mesaj reklama benziyor
+        self.en_az = 0            # rules dolduruyor: toplam skor bunun altina inmesin
 
     def to_dict(self):
         # json'a cevirmek icin dict lazim

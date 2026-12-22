@@ -86,6 +86,12 @@ class FormulTesti(unittest.TestCase):
         # eski formulde usom 0 iken en fazla 50 cikiyordu
         self.assertGreaterEqual(server.skor_formulu(self.rapor(usom=0, ml=100, rules=100)), 70)
 
+    def test_sahte_marka_adresi_her_zaman_yuksek(self):
+        # model reklama benzetse de rossmann-hediye.xyz gibi bir link varsa YUKSEK
+        raporlar = self.rapor(usom=0, ml=5, rules=60)
+        raporlar["rules"].en_az = 70
+        self.assertEqual(server.skor_formulu(raporlar), 70)
+
     def test_bir_dedektor_atlanirsa_digeri_tamamliyor(self):
         self.assertEqual(server.skor_formulu(self.rapor(usom=0, rules=60)), 60)
 

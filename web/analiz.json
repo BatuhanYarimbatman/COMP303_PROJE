@@ -1,82 +1,83 @@
 {
  "sms": {
-  "normal": 476,
-  "spam": 399,
-  "uzunluk_normal": 55,
-  "uzunluk_spam": 142,
+  "normal": 490,
+  "spam": 99,
+  "reklam": 383,
+  "uzunluk_normal": 56,
+  "uzunluk_spam": 91,
   "dilim_normal": [
    121,
-   133,
-   101,
-   54,
+   135,
+   108,
+   57,
    29,
    15,
-   21,
+   23,
    0,
    2
   ],
   "dilim_spam": [
    0,
-   1,
+   0,
+   18,
+   60,
    17,
-   31,
-   36,
-   82,
-   221,
    1,
-   10
+   2,
+   0,
+   1
   ]
  },
  "kelimeler": [
   [
-   "özel",
-   79,
-   0
-  ],
-  [
-   "sadece",
-   70,
-   3
-  ],
-  [
    "hemen",
-   61,
+   17,
    1
   ],
   [
-   "gönderin",
-   53,
+   "tıklayın",
+   10,
    0
   ],
   [
-   "indirim",
-   51,
+   "girin",
+   7,
    0
   ],
   [
-   "fırsatı",
-   51,
+   "yapın",
+   7,
    0
   ],
   [
-   "yazıp",
-   39,
+   "kazandınız",
+   7,
    0
   ],
   [
-   "hediye",
-   37,
+   "bilgilerinizi",
+   8,
    1
   ],
   [
-   "ayda",
-   34,
+   "giriş",
+   7,
+   1
+  ],
+  [
+   "ödeyin",
+   6,
    0
   ],
   [
-   "cardfinans",
-   32,
+   "adınıza",
+   5,
    0
+  ],
+  [
+   "arayın",
+   6,
+   1
   ]
  ],
  "usom": {
@@ -152,15 +153,15 @@
   ]
  },
  "ml": {
-  "dogruluk": 0.9485714285714286,
+  "dogruluk": 0.9538461538461539,
   "matris": [
    [
-    87,
-    8
+    173,
+    2
    ],
    [
-    1,
-    79
+    7,
+    13
    ]
   ]
  }

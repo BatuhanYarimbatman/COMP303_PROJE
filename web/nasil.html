@@ -47,8 +47,8 @@
     <h2>Üç farklı soru soruyoruz</h2>
     <div class="uc ara">
       <div class="dedektor"><h3>Bu link daha önce ihbar edilmiş mi?</h3><p style="margin-top:12px">Resmi USOM listesini saatte bir güncelliyoruz. a.b.kotu.com gelirse kotu.com'a da bakıyoruz. Kesin ama sadece bilinenleri yakalar.</p></div>
-      <div class="dedektor"><h3>Bu mesaj spam gibi mi yazılmış?</h3><p style="margin-top:12px">875 Türkçe mesajla eğittiğimiz model kelimelere bakıp bir olasılık veriyor. Yeni sahte siteleri de fark edebilir ama bazen kampanya mesajına da spam der.</p></div>
-      <div class="dedektor"><h3>Dolandırıcı numaraları var mı?</h3><p style="margin-top:12px">Acele ettirme, kurum adını taklit etme, kısaltılmış link gibi işaretlerin her birinin ağırlığı var. Her yeni işaret skoru biraz daha yükseltiyor.</p></div>
+      <div class="dedektor"><h3>Bu mesaj dolandırıcı gibi mi yazılmış?</h3><p style="margin-top:12px">972 Türkçe mesajla eğittiğimiz model mesajı normal, reklam ya da dolandırıcı diye ayırıyor. Skora sadece dolandırıcı olma olasılığı giriyor, gerçek reklamlar yükselmiyor.</p></div>
+      <div class="dedektor"><h3>Dolandırıcı numaraları var mı?</h3><p style="margin-top:12px">Acele ettirme, kurum adını taklit etme, kısaltılmış link gibi işaretlerin her birinin ağırlığı var. Her yeni işaret skoru biraz daha yükseltiyor. Sahte marka adresi ya da bahis varsa skor 70'in altına inmiyor.</p></div>
     </div>
   </section>
 
@@ -57,7 +57,7 @@
       <div>
         <h2>İlk formülümüz hiçbirini yakalayamıyordu</h2>
         <p class="giris">Planda USOM'un ağırlığı 0,5'ti. Link listede yoksa skor 50'yi geçemiyordu. Eğitimde olmayan 27 oltalama mesajıyla deneyip formülü değiştirdik.</p>
-        <p class="ara soluk">Yanlış alarm: seçtiğimiz formül 31 normal mesajın 4'üne 40 ve üstü verdi. Deneme kodu scripts/ablation.py.</p>
+        <p class="ara soluk">Yanlış alarm: seçtiğimiz formül 31 normal mesajın 1'ine 40 ve üstü verdi. Deneme kodu scripts/ablation.py.</p>
       </div>
       <div>
         <h3>YÜKSEK çıkan oltalama mesajı (27'de)</h3>
@@ -116,7 +116,7 @@ for (const id of ["ml", "kural", "usom"]) bul(id).addEventListener("input", hesa
 hesapla();
 
 // sayilar scripts/ablation.py, batch/liste_set_olcum.py ve batch/bulk_scan.py ciktisi (raporda da var)
-cubuklar(bul("deneme"), [["Eski formül", 0], ["Sadece kurallar", 22], ["Seçtiğimiz formül", 25]], null, n => n + " / 27");
+cubuklar(bul("deneme"), [["Eski formül", 0], ["Sadece kurallar", 23], ["Seçtiğimiz formül", 25]], null, n => n + " / 27");
 cubuklar(bul("arama"), [["list", 3296.3], ["set", 0.017]], "var(--koyu)", n => sayi(n) + " µs");
 cubuklar(bul("toplu"), [["Sırayla", 4.18], ["4 thread", 4.37], ["4 process", 1.04]], "var(--koyu)", n => sayi(n) + " sn");
 
