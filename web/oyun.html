@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sen mi, tilki mi?</title>
+<meta name="theme-color" content="#1d1310">
+<link rel="icon" href="/logo.svg">
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+<main>
+  <section class="bant seftali">
+    <div class="iki oyun">
+      <div>
+        <h1>Sen mi, tilki mi?</h1>
+        <p class="giris" id="yonerge">Beş mesaj gelecek. Sen dolandırıcı mı temiz mi söyle, sonra tilkinin skorunu görelim.</p>
+        <div class="tabela">
+          <div><span class="buyuk" id="sen">0</span>Sen</div>
+          <div><span class="buyuk" id="tilki">0</span>Tilki</div>
+        </div>
+        <ol class="turlar" id="turlar" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
+      </div>
+      <div class="kart">
+        <p class="soluk" id="kimden"></p>
+        <div class="balon" id="balon"></div>
+        <div class="secim" id="secim">
+          <button class="dugme kotu" id="kotu">Dolandırıcı</button>
+          <button class="dugme temiz" id="temiz">Temiz</button>
+        </div>
+        <div id="cevap" aria-live="polite" hidden>
+          <div class="karar" id="karar"><strong id="skor"></strong><span id="soz"></span></div>
+          <p class="giris" id="sonuc"></p>
+          <button class="dugme" id="sonraki">Sıradaki mesaj</button>
+        </div>
+        <p class="hata" id="hata" role="alert"></p>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="/ortak.js"></script>
+<script>
+// [dolandirici mi, gonderen, mesaj]. hepsini kendimiz yazdik, modelin egitiminde yoklar
+const MESAJLAR = [
+  [true, "PTT", "Paketiniz adres eksikliği nedeniyle depoda bekliyor. 24 saat içinde güncelleyin: ptt-teslimat.top"],
+  [true, "HGS", "HGS ihlaliniz bulunmaktadır. 186 TL cezanızı bugün %50 indirimli ödeyin: hgs-odeme-tr.site"],
+  [true, "BANKANIZ", "Hesabınız güvenlik nedeniyle bloke edildi. Bloke kaldırmak için şifrenizi güncelleyin: sube-giris.info"],
+  [true, "+90 555 000 00 00", "Anne telefonum bozuldu, bu yeni numaram. Acil 4.500 TL lazım, şu hesaba atar mısın?"],
+  [true, "+90 555 000 00 00", "Evden günlük 2.000 TL kazanmak ister misiniz? Sadece video beğeniyorsunuz. Telegram'dan yazın."],
+  [true, "NETFLIX", "Ödemeniz alınamadı, üyeliğiniz bugün iptal edilecek. Kart bilgilerinizi yenileyin: netflix-uyelik.club"],
+  [true, "e-Devlet", "Adınıza açılmış icra dosyası var. Detay için hemen giriş yapın: edevlet-icra-sorgu.com"],
+  [true, "+90 555 000 00 00", "Merhaba, ilandaki ürünü alıyorum. Parayı güvenli ödemeye yatırdım, onaylamanız için link: sahibinden-guvenli.shop"],
+  [false, "Sınıf arkadaşın", "Hocam sunumu perşembeye almış, slaytların son halini bana atar mısın?"],
+  [false, "Yurtiçi Kargo", "Kargonuz bugün 14:00-18:00 arasında teslim edilecektir. Takip: yurticikargo.com"],
+  [false, "BANKANIZ", "Kartınızla 349,90 TL harcama yapıldı. İşlem size ait değilse kartın arkasındaki numarayı arayın."],
+  [false, "HASTANE", "Randevunuz 24.12.2026 saat 10:30, Göz Hastalıkları. Gelemeyecekseniz 182'den iptal edin."],
+  [false, "MIGROS", "Hafta sonuna özel meyve sebzede %25 indirim! Money kartınızı unutmayın. migros.com.tr B002"],
+  [false, "BANKANIZ", "Tek kullanımlık şifreniz 482913. Kimseyle, banka çalışanıyla bile paylaşmayın."],
+  [false, "Annen", "Eve gelirken ekmek al, akşam teyzenler geliyor"],
+  [false, "İSKİ", "Bölgenizde bakım nedeniyle yarın 09:00-15:00 arası su kesintisi olacaktır."]
+];
+let oyun, tur, sen, tilki;
+
+function karistir(liste) {
+  for (let i = liste.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [liste[i], liste[j]] = [liste[j], liste[i]];
+  }
+  return liste;
+}
+
+function basla() {
+  // hepsi ayni cikmasin: iki ya da uc tanesi dolandirici
+  const kac = Math.random() < 0.5 ? 2 : 3;
+  const sec = (kotu, n) => karistir(MESAJLAR.filter(m => m[0] === kotu)).slice(0, n);
+  oyun = karistir([...sec(true, kac), ...sec(false, 5 - kac)]);
+  tur = sen = tilki = 0;
+  document.querySelectorAll("#turlar li").forEach(li => li.className = "");
+  goster();
+}
+
+function goster() {
+  bul("sen").textContent = sen;
+  bul("tilki").textContent = tilki;
+  bul("turlar").children[tur].className = "simdi";
+  bul("kimden").textContent = (tur + 1) + ". mesaj, gönderen: " + oyun[tur][1];
+  bul("balon").textContent = oyun[tur][2];
+  bul("secim").hidden = false;
+  bul("cevap").hidden = true;
+}
+
+async function sec(tahmin) {
+  const [kotu, , yazi] = oyun[tur];
+  bul("kotu").disabled = bul("temiz").disabled = true;
+  bul("hata").textContent = "";
+  try {
+    const s = await yolla("/kontrol", { text: yazi });
+    if (s.error) throw new Error(s.error);
+    const tilkiBildi = (s.score >= 40) === kotu;  // orta risk de uyari sayiliyor
+    const senBildin = tahmin === kotu;
+    sen += senBildin;
+    tilki += tilkiBildi;
+    bul("sen").textContent = sen;
+    bul("tilki").textContent = tilki;
+    bul("turlar").children[tur].className = senBildin ? "dogru" : "yanlis";
+    bul("karar").className = "karar r-" + s.level;
+    bul("skor").textContent = s.score;
+    bul("soz").textContent = "Tilki " + (s.score >= 40 ? "dolandırıcı" : "temiz") + " dedi";
+    bul("sonuc").textContent = "Bu mesaj " + (kotu ? "dolandırıcıydı. " : "temizdi. ")
+      + (senBildin && tilkiBildi ? "İkiniz de bildiniz." : senBildin ? "Sen bildin, tilki kaçırdı." : tilkiBildi ? "Tilki bildi, sen kaçırdın." : "İkiniz de kaçırdınız.");
+    tur++;
+    bul("sonraki").textContent = tur < 5 ? "Sıradaki mesaj" : "Sonucu göster";
+    bul("secim").hidden = true;
+    bul("cevap").hidden = false;
+    bul("sonraki").focus({ preventScroll: true });
+  } catch (e) {
+    bul("hata").textContent = "Sunucuya ulaşılamadı, bir daha dene.";
+  }
+  bul("kotu").disabled = bul("temiz").disabled = false;
+}
+
+function bitir() {
+  bul("kimden").textContent = "Oyun bitti";
+  bul("balon").textContent = "Sen " + sen + ", tilki " + tilki + ". " + (sen > tilki ? "Bu sefer tilkiyi geçtin." : sen < tilki ? "Tilki kazandı." : "Berabere.");
+  bul("karar").className = "karar";
+  bul("cevap").hidden = false;
+  bul("karar").hidden = true;
+  bul("sonuc").textContent = "";
+  bul("sonraki").textContent = "Yeniden oyna";
+  tur = 6;
+}
+
+bul("kotu").onclick = () => sec(true);
+bul("temiz").onclick = () => sec(false);
+bul("sonraki").onclick = function () {
+  bul("karar").hidden = false;
+  if (tur < 5) goster();
+  else if (tur === 5) bitir();
+  else basla();
+};
+basla();
+</script>
+</body>
+</html>

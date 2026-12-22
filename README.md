@@ -2,9 +2,28 @@
 
 COMP 303 dönem projesi. Veysel Taşdemir, Batuhan Yarımbatman, Şule Hilal Özdemir.
 
-Şüpheli bir SMS'i client'a yapıştırıyoruz, sunucu mesajı USOM listesi, ML modeli ve kurallarla kontrol edip 0-100 arası bir risk skoru veriyor.
+Şüpheli bir SMS'i web sayfasına (ya da terminal client'ına) yapıştırıyoruz, sunucu mesajı USOM listesi, ML modeli ve kurallarla kontrol edip 0-100 arası bir risk skoru veriyor.
 
-## Çalıştırma
+## Web sayfası
+
+Windows'ta `baslat.bat`, Mac'te `baslat.command` dosyasına çift tıkla. Sunucu açılıyor, sayfa tarayıcıda kendiliğinden geliyor (http://127.0.0.1:8080). İnternet olmadan da çalışıyor. Açılan siyah pencereyi kapatınca site de kapanıyor.
+
+Altı sayfa var. Tara tek mesaja bakıyor. Toplu tarama txt ya da csv alıp hepsini tarıyor (200 mesajdan sonra Batuhan'ın multiprocessing koduyla), altındaki hız yarışı aynı listeyi bir sırayla bir 4 process ile tarayıp süreleri gösteriyor. Canlı sayfası sınıf için: ekrandaki QR kodu okutan telefonundan mesaj yolluyor, ekrana sadece skoru düşüyor (kodu `server/oda.py`, QR'ı `web/qrcode.js` çiziyor, o hazır kütüphane). Oyun'da beş mesaja önce sen bakıyorsun, sonra bizim skor geliyor. İstatistik'te yapılan taramalar ve USOM ile SMS verisinin analizi var, `/sms` adresine telefondan gelen mesajlar da oraya düşüyor. Nasıl çalışıyor sayfası skoru ve projeyi anlatıyor.
+
+Sayfalar `web` klasöründe, onları gönderen kod `server/telefon.py`, verilerini hazırlayan `server/web_veri.py`. Flask yok, HTTP'yi soketle kendimiz okuyoruz. İstatistikteki analiz sayılarını yenilemek için `python analysis/web_verisi.py`.
+
+İnternete koymak için Render'da (render.com) New > Web Service:
+
+```
+Branch: main
+Build Command: pip install -r requirements.txt && python -m scraper.usom_fetcher --ayna
+Start Command: python -u server/server.py
+Instance Type: Free
+```
+
+Port'u Render kendisi veriyor. Ücretsiz planda 15 dakika kimse girmezse site uyuyor, sonraki açılış 1 dakika kadar sürüyor. Sunumdan önce bir kere açmak lazım. Uyuyunca oradaki istatistikler sıfırlanıyor. Sitede mesajların metni kaydedilmiyor, sadece skoru.
+
+## Terminalden çalıştırma
 
 Proje klasöründe:
 

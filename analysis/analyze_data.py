@@ -24,7 +24,8 @@ from detector.rules import RuleDetector  # noqa: E402
 
 GRAFIK = os.path.join(KOK, "analysis", "figures")
 os.makedirs(GRAFIK, exist_ok=True)
-SPAM_RENK, NORMAL_RENK = "#c0392b", "#27ae60"
+SPAM_RENK, NORMAL_RENK, REKLAM_RENK = "#c0392b", "#27ae60", "#e67e22"
+SINIFLAR = (("normal", NORMAL_RENK), ("reklam", REKLAM_RENK), ("dolandırıcı", SPAM_RENK))
 
 
 def kaydet(ad):
@@ -36,34 +37,34 @@ def kaydet(ad):
 
 metinler, etiketler = load_dataset()
 df = pd.DataFrame({"mesaj": metinler, "spam": etiketler})
-df["sinif"] = df["spam"].map({0: "normal", 1: "spam"})
+df["sinif"] = df["spam"].map({0: "normal", 1: "dolandırıcı", 2: "reklam"})
 df["uzunluk"] = df["mesaj"].str.len()
 df["kelime_sayisi"] = df["mesaj"].str.split().str.len()
 df["link_sayisi"] = df["mesaj"].apply(lambda m: len(Message(m).links))
 print(df.groupby("sinif")[["uzunluk", "kelime_sayisi", "link_sayisi"]].mean().round(1))
 
 # %% 1) Sınıf dağılımı
-sayilar = df["sinif"].value_counts().reindex(["normal", "spam"])
-sayilar.plot.bar(color=[NORMAL_RENK, SPAM_RENK], rot=0, figsize=(5, 4))
-plt.title("Mesaj sayısı (normal / spam)")
+sayilar = df["sinif"].value_counts().reindex([ad for ad, _ in SINIFLAR])
+sayilar.plot.bar(color=[renk for _, renk in SINIFLAR], rot=0, figsize=(5, 4))
+plt.title("Mesaj sayısı (normal / reklam / dolandırıcı)")
 plt.ylabel("Mesaj sayısı")
 kaydet("1_sinif_dagilimi.png")
 
-# %% 2) Mesaj uzunluğu: spam mesajları çok daha uzun (reklam metni)
+# %% 2) Mesaj uzunluğu
 fig, eksen = plt.subplots(1, 2, figsize=(10, 4))
-for sinif, renk in (("normal", NORMAL_RENK), ("spam", SPAM_RENK)):
+for sinif, renk in SINIFLAR:
     eksen[0].hist(df[df.sinif == sinif]["uzunluk"], bins=30, alpha=0.6, label=sinif, color=renk)
 eksen[0].set_title("Mesaj uzunluğu dağılımı")
 eksen[0].set_xlabel("Karakter sayısı")
 eksen[0].set_ylabel("Mesaj sayısı")
 eksen[0].legend()
-df.groupby("sinif")["uzunluk"].mean().reindex(["normal", "spam"]).plot.bar(
-    ax=eksen[1], color=[NORMAL_RENK, SPAM_RENK], rot=0)
+df.groupby("sinif")["uzunluk"].mean().reindex([ad for ad, _ in SINIFLAR]).plot.bar(
+    ax=eksen[1], color=[renk for _, renk in SINIFLAR], rot=0)
 eksen[1].set_title("Ortalama mesaj uzunluğu")
 eksen[1].set_ylabel("Karakter")
 kaydet("2_mesaj_uzunlugu.png")
 
-# %% 3) Spam mesajlarında en sık geçen 20 kelime
+# %% 3) Dolandırıcı mesajlarda en sık geçen 20 kelime
 DURAK = {"urltoken", "numtoken", "kisaltilmislink", "ve", "bir", "bu", "için", "ile", "da", "de",
          "mi", "ne", "çok", "daha", "ya", "en", "ama", "gibi", "icin", "veya", "tl"}
 
@@ -79,7 +80,7 @@ spam_say = kelime_say(df[df.spam == 1]["mesaj"])
 normal_say = kelime_say(df[df.spam == 0]["mesaj"])
 en_sik = pd.Series(dict(spam_say.most_common(20)))
 en_sik.iloc[::-1].plot.barh(figsize=(7, 6), color=SPAM_RENK)
-plt.title("Spam mesajlarında en sık geçen 20 kelime")
+plt.title("Dolandırıcı mesajlarda en sık geçen 20 kelime")
 plt.xlabel("Kaç kez geçti")
 kaydet("3_spam_kelimeleri.png")
 
@@ -89,11 +90,11 @@ tablo = tablo[tablo["spam"] >= 8]
 tablo["oran"] = (tablo["spam"] + 1) / (tablo["normal"] + 1)
 tablo.sort_values("oran", ascending=False).head(15)["oran"].iloc[::-1].plot.barh(
     figsize=(7, 5), color="#e67e22")
-plt.title("Spam'e en özgü kelimeler (spam / normal oranı)")
-plt.xlabel("Oran (büyük = spam'e daha özgü)")
+plt.title("Dolandırıcı mesajlara en özgü kelimeler (dolandırıcı / normal oranı)")
+plt.xlabel("Oran (büyük = dolandırıcıya daha özgü)")
 kaydet("3b_spam_ozgu_kelimeler.png")
 
-# %% 4) Dolandırıcı SMS'lerdeki link uzantıları (own_sms + veri setindeki linkli spam'ler)
+# %% 4) Dolandırıcı SMS'lerdeki link uzantıları (own_sms + veri setindekiler)
 uzantilar = Counter()
 for m in df[df.spam == 1]["mesaj"]:
     for link in Message(m).links:
@@ -101,7 +102,7 @@ for m in df[df.spam == 1]["mesaj"]:
 if uzantilar:
     pd.Series(uzantilar).sort_values(ascending=False).head(10).plot.bar(
         color="#e67e22", rot=45, figsize=(7, 4))
-    plt.title("Spam SMS'lerdeki link uzantıları")
+    plt.title("Dolandırıcı SMS'lerdeki link uzantıları")
     plt.ylabel("Link sayısı")
     kaydet("4_sms_link_uzantilari.png")
 
@@ -150,7 +151,7 @@ else:
 # %% 7) Kural dedektörünün skorları sınıfları ne kadar ayırıyor?
 kural = RuleDetector()
 df["kural_skoru"] = df["mesaj"].apply(lambda m: kural.analyze(Message(m)).score)
-for sinif, renk in (("normal", NORMAL_RENK), ("spam", SPAM_RENK)):
+for sinif, renk in SINIFLAR:
     plt.hist(df[df.sinif == sinif]["kural_skoru"], bins=20, alpha=0.6, label=sinif, color=renk)
 plt.title("Kural dedektörü skorları (0-100)")
 plt.xlabel("Kural skoru")

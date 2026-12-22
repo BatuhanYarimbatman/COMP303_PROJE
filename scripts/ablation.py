@@ -76,14 +76,15 @@ NORMAL = [
     "Kartınızla 320,00 TL tutarında alışveriş yapılmıştır.",
 ]
 
-# (ad, ML ağırlığı, kural ağırlığı)
+# (ad, ML ağırlığı, kural ağırlığı, kuralın alt sınırı kullanılsın mı)
 YONTEMLER = [
-    ("Yalnızca ML", 1.0, 0.0),
-    ("Yalnızca kural", 0.0, 1.0),
-    ("0,5·ML + 0,5·kural", 0.5, 0.5),
-    ("0,7·ML + 0,3·kural (seçilen)", 0.7, 0.3),
-    ("0,9·ML + 0,1·kural", 0.9, 0.1),
-    ("Eski formül: 0,35·ML + 0,15·kural", 0.35, 0.15),
+    ("Yalnızca ML", 1.0, 0.0, 0),
+    ("Yalnızca kural", 0.0, 1.0, 0),
+    ("0,5·ML + 0,5·kural", 0.5, 0.5, 0),
+    ("0,7·ML + 0,3·kural", 0.7, 0.3, 0),
+    ("0,7·ML + 0,3·kural + alt sınır", 0.7, 0.3, 1),  # sunucunun kullandığı
+    ("0,9·ML + 0,1·kural", 0.9, 0.1, 0),
+    ("Eski formül: 0,35·ML + 0,15·kural", 0.35, 0.15, 0),
 ]
 
 
@@ -94,14 +95,18 @@ def main():
     ml, kural = MLDetector(), RuleDetector()
 
     def puanla(mesajlar):
-        return [(ml.analyze(Message(m)).score, kural.analyze(Message(m)).score) for m in mesajlar]
+        sonuc = []
+        for m in mesajlar:
+            k = kural.analyze(Message(m))
+            sonuc.append((ml.analyze(Message(m)).score, k.score, k.en_az))
+        return sonuc
 
     pd_, pn = puanla(dol), puanla(nor)
     print("Test: %d oltalama, %d normal mesaj (eğitimde olmayan)" % (len(dol), len(nor)))
     print("%-36s %-16s %-16s %s" % ("Yöntem", "Oltalama YÜKSEK", "Normal >= 40", "Ort. skor (oltalama / normal)"))
-    for ad, wm, wk in YONTEMLER:
-        s_d = [wm * a + wk * b for a, b in pd_]
-        s_n = [wm * a + wk * b for a, b in pn]
+    for ad, wm, wk, sinir in YONTEMLER:
+        s_d = [max(wm * a + wk * b, sinir * c) for a, b, c in pd_]
+        s_n = [max(wm * a + wk * b, sinir * c) for a, b, c in pn]
         yakala = sum(s >= 70 for s in s_d)
         yanlis = sum(s >= 40 for s in s_n)
         print("%-36s %2d / %-12d %2d / %-12d %.0f / %.0f" % (

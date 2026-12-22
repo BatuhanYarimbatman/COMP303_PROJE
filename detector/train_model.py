@@ -39,7 +39,8 @@ def capraz_dogrulama(ayar, X, y, w):
     for egitim, dogrulama in StratifiedKFold(5, shuffle=True, random_state=42).split(X, y):
         model = egit(ayar, [X[i] for i in egitim], [y[i] for i in egitim], [w[i] for i in egitim])
         tahmin = model.predict([X[i] for i in dogrulama])
-        skorlar.append(f1_score([y[i] for i in dogrulama], tahmin))
+        # 3 sinif var (normal, dolandirici, reklam) ama bizim icin onemli olan dolandiriciyi bulmak
+        skorlar.append(f1_score([y[i] == 1 for i in dogrulama], tahmin == 1))
     return float(np.mean(skorlar))
 
 
@@ -71,7 +72,8 @@ def confusion_grafigi(cm, dogruluk):
 
 def main():
     X, y, w = load_dataset(with_weights=True)
-    print("Veri:", len(X), "mesaj (spam:", sum(y), "normal:", len(y) - sum(y), ")")
+    print("Veri:", len(X), "mesaj (dolandırıcı:", y.count(1), "reklam:", y.count(2),
+          "normal:", y.count(0), ")")
 
     # 1) %20'yi ayır, ayarları sadece kalan %80 üzerinde karşılaştır
     idx = np.arange(len(X))
@@ -90,12 +92,13 @@ def main():
 
     # 2) seçilen ayarı hiç görmediği test mesajlarında ölç
     model = egit(en_iyi, Xe, ye, we)
-    yt = [y[i] for i in test_idx]
-    tahmin = model.predict([X[i] for i in test_idx])
+    # reklam da normal de "dolandırıcı değil" sayılıyor, tablo 2x2 kalıyor
+    yt = [int(y[i] == 1) for i in test_idx]
+    tahmin = (model.predict([X[i] for i in test_idx]) == 1).astype(int)
     cm = confusion_matrix(yt, tahmin)
     dogruluk = accuracy_score(yt, tahmin)
     metrikler = {
-        "n_total": len(X), "n_spam": int(sum(y)), "best_config": en_iyi,
+        "n_total": len(X), "n_spam": y.count(1), "n_reklam": y.count(2), "best_config": en_iyi,
         "cv_f1": en_iyi_f1, "test_accuracy": dogruluk,
         "precision": precision_score(yt, tahmin), "recall": recall_score(yt, tahmin),
         "f1": f1_score(yt, tahmin), "confusion_matrix": cm.tolist(),

@@ -28,6 +28,9 @@ NORMAL = [
     "Randevunuz 17 Aralık saat 10:15'tedir.",
 ]
 
+REKLAM = ("Yeni Yılda Sepet Sepet Mutluluk ROSSMANN'da! 3 Ocak 2027'ye kadar yılbaşı sepetinizi "
+          "özel fiyatlarla doldurun. kampanya.rossmann.com.tr/YILBASI RSMN RET yaz 4946'ya gönder.")
+
 
 def skor(dedektor, metin):
     return dedektor.analyze(Message(metin)).score
@@ -53,6 +56,18 @@ class KuralTestleri(unittest.TestCase):
     def test_resmi_adres_taklit_sayilmiyor(self):
         r = self.dedektor.analyze(Message("Detaylar için turkiye.gov.tr adresine bakın"))
         self.assertFalse(any("taklit" in g for g in r.reasons), r.reasons)
+
+    def test_sahte_magaza_adresi_yakalaniyor(self):
+        self.assertEqual(self.dedektor.analyze(Message("İndirim: rossmann-hediye.xyz")).en_az, 70)
+        self.assertEqual(self.dedektor.analyze(Message(REKLAM)).en_az, 0)
+
+    def test_bahis_mesaji_yakalaniyor(self):
+        self.assertEqual(self.dedektor.analyze(Message("Canlı casino, freespin hediye")).en_az, 70)
+
+    def test_resmi_link_sahte_linki_kurtarmiyor(self):
+        iki_link = self.dedektor.analyze(Message(REKLAM + " Hediyeniz: rossmann-hediye.xyz"))
+        self.assertEqual(iki_link.en_az, 70)
+        self.assertGreaterEqual(iki_link.score, 55)
 
     def test_dogrulama_kodu_mesaji_supheli_degil(self):
         self.assertEqual(skor(self.dedektor, "Doğrulama kodunuz 391827. Kimseyle paylaşmayın."), 0)
@@ -114,6 +129,11 @@ class MLTestleri(unittest.TestCase):
 
         for metin in normal_mesajlar:
             self.assertLess(skor(self.dedektor, metin), 40, metin)
+
+    def test_gercek_reklam_dolandirici_cikmiyor(self):
+        r = self.dedektor.analyze(Message(REKLAM))
+        self.assertLess(r.score, 40)
+        self.assertTrue(r.reklam)
 
     def test_skor_araligi(self):
         for metin in DOLANDIRICI + NORMAL + ["a" * 2000]:

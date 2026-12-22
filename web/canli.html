@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canlı ekran</title>
+<meta name="theme-color" content="#1d1310">
+<link rel="icon" href="/logo.svg">
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+<main class="koyu canliekran">
+  <aside>
+    <h1>Telefonunla katıl</h1>
+    <div class="qr" id="qr"></div>
+    <p class="adres" id="adres">&nbsp;</p>
+    <p class="soluk">Mesajın ekranda görünmüyor, kaydedilmiyor. Buraya sadece skoru düşüyor.</p>
+  </aside>
+  <section>
+    <div class="canlisayi">
+      <p><span class="buyuk" id="toplam">0</span> mesaj</p>
+      <p><span class="buyuk" id="telefon">0</span> telefon</p>
+      <p><span class="buyuk" id="yakalanan">0</span> yüksek riskli</p>
+      <button class="dugme acik" id="tam">Tam ekran</button>
+      <button class="dugme acik" id="temizle">Ekranı temizle</button>
+    </div>
+    <div class="dagilim" id="dagilim"><i class="r-YÜKSEK"></i><i class="r-ORTA"></i><i class="r-DÜŞÜK"></i><i class="r-BELİRSİZ"></i></div>
+    <p class="aciklama" id="renkler"></p>
+    <div class="duvar" id="duvar"></div>
+    <p class="giris" id="bos">İlk mesajı bekliyoruz.</p>
+    <p class="hata" id="hata" role="status"></p>
+  </section>
+</main>
+<script src="/ortak.js"></script>
+<script src="/qrcode.js"></script>
+<script>
+const SEVIYELER = [["YÜKSEK", "Yüksek", "#ff5a72"], ["ORTA", "Orta", "#f0a92e"], ["DÜŞÜK", "Düşük", "#3fbf80"], ["BELİRSİZ", "Tanıyamadık", "#a99b94"]];
+let oda = JSON.parse(localStorage.getItem("oda") || "{}");
+let gorulen = null;  // ekrana en son koydugumuz skorun numarasi
+
+for (const [, ad, renk] of SEVIYELER) {
+  const s = eleman("span", ad);
+  s.style.setProperty("--renk", renk);
+  bul("renkler").append(s);
+}
+
+async function odaAc() {
+  const c = await yolla("/canli/ac", oda);
+  oda = { room: c.room, key: c.key };
+  localStorage.setItem("oda", JSON.stringify(oda));
+  // laptopta 127.0.0.1 ile acilmissa telefonlara wifi'deki adresi veriyoruz
+  const yerel = ["127.0.0.1", "localhost"].includes(location.hostname);
+  const adres = (yerel && c.ip ? "http://" + c.ip + ":" + location.port : location.origin) + "/katil?oda=" + c.room;
+  const kod = qrcode(0, "M");  // 0: boyutunu kendi secsin
+  kod.addData(adres);
+  kod.make();
+  bul("qr").innerHTML = kod.createSvgTag({ scalable: true, margin: 2, alt: "Katılma adresinin QR kodu" });
+  bul("adres").textContent = adres.replace(/^https?:\/\//, "");
+}
+
+function ciz(v) {
+  const toplam = SEVIYELER.reduce((t, [s]) => t + v.levels[s], 0);
+  bul("toplam").textContent = sayi(toplam);
+  bul("telefon").textContent = sayi(v.phones);
+  bul("yakalanan").textContent = sayi(v.levels["YÜKSEK"]);
+  SEVIYELER.forEach(([s], i) => bul("dagilim").children[i].style.flexGrow = v.levels[s]);
+  bul("bos").hidden = toplam > 0;
+  if (!v.scores.length) bul("duvar").replaceChildren();
+  for (const [no, skor, seviye] of v.scores) {
+    if (gorulen !== null && no <= gorulen) continue;
+    const kare = eleman("b", seviye === "BELİRSİZ" ? "?" : skor, "r-" + seviye);
+    bul("duvar").prepend(kare);
+    gorulen = no;
+  }
+  while (bul("duvar").children.length > 60) bul("duvar").lastChild.remove();
+}
+
+async function dongu() {
+  try {
+    if (!bul("qr").firstChild) await odaAc();
+    const v = await yolla("/canli/veri", { room: oda.room });
+    if (v.closed) {  // sunucu yeniden baslamis
+      gorulen = null;
+      bul("duvar").replaceChildren();
+      await odaAc();
+    } else {
+      ciz(v);
+    }
+    bul("hata").textContent = "";
+  } catch (e) {
+    bul("hata").textContent = "Sunucuya ulaşılamıyor, tekrar deniyoruz.";
+  }
+  setTimeout(dongu, 1000);
+}
+dongu();
+
+bul("temizle").onclick = async function () {
+  try { ciz(await yolla("/canli/temizle", oda)); } catch (e) { bul("hata").textContent = "Temizlenemedi, bir daha dene."; }
+};
+bul("tam").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+</script>
+</body>
+</html>

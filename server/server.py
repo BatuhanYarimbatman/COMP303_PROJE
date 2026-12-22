@@ -15,12 +15,14 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))  # telefon.py ayni k
 
 from detector.models import Message, RiskReport
 from detector.base import kayitli_dedektorler
-import telefon  # telefondan gelen sms'ler icin http alici (ayni klasorde)
+import telefon  # web sayfasi ve telefondan gelen sms'ler (ayni klasorde)
 import gecmis_db
+from web_veri import INTERNETTE, kelimeleri_al
 
 HOST = "0.0.0.0"   # baska bilgisayardan da baglanilabilsin diye
 PORT = 5050
-TELEFON_PORT = 8080  # telefon buraya http ile gonderiyor
+# web sayfasi ve telefon bu portta. internete koyunca portu hosting sitesi PORT ile veriyor
+WEB_PORT = int(os.environ.get("PORT", 8080))
 MAX_SATIR = 20000  # bundan uzun mesaj gelirse kabul etmiyoruz (bytes)
 MAX_SMS = 2000     # sms metni en fazla bu kadar karakter
 DEDEKTOR_SURE = 5  # bir dedektor 5 saniyeden fazla surerse beklemiyoruz
@@ -117,6 +119,9 @@ def skor_formulu(raporlar):
     # biri hata verip atlandiysa kalanin agirligi 1'e tamamlansin
     if toplam_agirlik > 0:
         skor = skor / toplam_agirlik
+    # sahte marka adresi (rossmann-hediye.xyz) ya da bahis varsa mesaj reklam gibi yazilsa da YUKSEK
+    if "rules" in raporlar:
+        skor = max(skor, raporlar["rules"].en_az)
     return round(skor)
 
 
@@ -149,7 +154,9 @@ def skor_hesapla(text):
     detay = []
     for isim in raporlar:
         detay.append(raporlar[isim].to_dict())
-    return {"score": skor, "level": seviye, "reasons": gerekceler,
+    # skor dusukse ve model reklama benzettiyse ekranda "reklam" yazabiliriz
+    reklam = seviye == "DÜŞÜK" and "ml" in raporlar and raporlar["ml"].reklam
+    return {"score": skor, "level": seviye, "reklam": bool(reklam), "reasons": gerekceler,
             "warnings": uyarilar, "details": detay}
 
 
@@ -184,7 +191,7 @@ def izleyicilere_gonder(sozluk):
 
 
 def sms_isle(text, gonderen, kaynak):
-    # hem client hem telefon bu fonksiyonu kullaniyor
+    # client, web sayfasi ve telefon bu fonksiyonu kullaniyor
     global sorgu_sayisi
     if not isinstance(text, str):
         return {"error": "mesaj metin olmalı"}
@@ -194,6 +201,8 @@ def sms_isle(text, gonderen, kaynak):
         return {"error": "mesaj çok uzun (en fazla " + str(MAX_SMS) + " karakter)"}
 
     sonuc = skor_hesapla(text)
+    if INTERNETTE:
+        text = ""  # sitede baskalarinin mesajini ne kaydediyoruz ne ekrana yaziyoruz, sadece skor
     # ortak veriye yazarken lock
     with lock:
         sorgu_sayisi = sorgu_sayisi + 1
@@ -262,6 +271,14 @@ def istatistik():
     return cevap
 
 
+def durum():
+    # web sayfasinin altinda yaziyor
+    for det in dedektorler:
+        if det.name == "usom":
+            return {"usom": len(det.adresler)}
+    return {"usom": 0}
+
+
 def client_ile_ilgilen(conn, addr):
     print("[+] baglandi:", addr, "| thread:", threading.current_thread().name)
     buffer = b""
@@ -308,6 +325,7 @@ def acilis_kontrol():
             det.model_yukle()
         if det.name == "usom" and not getattr(det, "adresler", 1):
             print("USOM listesi bos, arka planda indiriliyor (ilk seferde birkac dakika)")
+    kelimeleri_al(dedektorler)
 
 
 def main():
@@ -317,6 +335,12 @@ def main():
 
     acilis_kontrol()
     print("Yuklenen dedektorler:", [d.name for d in dedektorler])
+
+    if INTERNETTE:
+        # hosting sitesi sadece web portunu disari aciyor, terminal client'lari icin 5050'ye gerek yok
+        print("Site aciliyor, port", WEB_PORT)
+        telefon.http_dongusu(WEB_PORT, sms_isle, durum, skor_hesapla)
+        return
 
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # tekrar acinca "address in use" demesin
@@ -329,8 +353,9 @@ def main():
     s.settimeout(1)  # accept 1 sn'de bir uyaniyor, boylece ctrl+c windows'ta da calisiyor
     print("Sunucu calisiyor, port", port, "(kapatmak icin Ctrl+C)")
 
-    telefon.baslat(TELEFON_PORT, sms_isle)
-    print("Telefon adresi: http://" + telefon.yerel_ip() + ":" + str(TELEFON_PORT) + "/sms")
+    telefon.baslat(WEB_PORT, sms_isle, durum, skor_hesapla)
+    print("Web sayfasi: http://127.0.0.1:" + str(WEB_PORT))
+    print("Telefon adresi: http://" + telefon.yerel_ip() + ":" + str(WEB_PORT) + "/sms")
 
     try:
         while True:

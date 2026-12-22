@@ -35,6 +35,8 @@ W_LURE_IN_DOMAIN = 0.35   # alan adında "odeme", "giris", "dogrula" gibi tuzak 
 W_BRAND_SPOOF = 0.55      # alan adı bir kurumu taklit ediyor (ptt-odeme.net)
 W_BRAND_TEXT_BAD_LINK = 0.40   # metinde kurum adı var ama link o kurumun resmi adresi değil
 W_PRESSURE_LINK = 0.25    # aciliyet/tehdit + link birlikte
+W_GAMBLING = 0.55         # "casino", "freespin": yasa dışı bahis mesajı
+W_MONEY_BAD_TLD = 0.35    # "1000 TL tanımladım" + .vip gibi link
 W_SHOUTING = 0.08         # BÜYÜK HARFLE yazılmış
 
 # ------------------------------------------------------- ANAHTAR KELİMELER
@@ -59,6 +61,8 @@ CREDENTIAL = ["sifre", "kart numara", "kart bilgi", "cvv", "son kullanma", "tc k
 # kimseyle paylaşmayın" der. Yalnızca link varsa ya da kod İSTENİYORSA sayılır.
 CODE_WORDS = ["dogrulama kodu", "onay kodu", "sms kodu", "tek kullanimlik sifre"]
 CODE_REQUEST = r"(paylas(?!may)|iletin|gonderin|bildirin|soyleyin|girin)"
+GAMBLING = ["bahis", "casino", "slot", "freespin", "freespn", "free spin", "freebet", "freechip",
+            "deneme bonusu", "cevrimsiz", "rakeback", "rulet", "poker", "jackpot"]
 CTA = ["tikla", "tiklayin", "linke gir", "linki", "baglanti", "giris yap", "goruntule",
        "sorgula", "odeme yap", "guncelleyin", "dogrulayin", "dogrulamak icin", "onaylayin"]
 
@@ -67,7 +71,7 @@ CTA = ["tikla", "tiklayin", "linke gir", "linki", "baglanti", "giris yap", "goru
 BRANDS = {
     "ptt": {"ptt.gov.tr", "pttavm.com", "ptt.com.tr"}, "hgs": {"hgs.com.tr", "ptt.gov.tr"},
     "ogs": set(), "edevlet": {"turkiye.gov.tr"}, "turkiye": {"turkiye.gov.tr"},
-    "sgk": {"sgk.gov.tr"}, "ziraat": {"ziraatbank.com.tr"}, "garanti": {"garantibbva.com.tr"},
+    "sgk": {"sgk.gov.tr"}, "ziraat": {"ziraatbank.com.tr"}, "garanti": {"garantibbva.com.tr", "garanti.com.tr"},
     "isbank": {"isbank.com.tr"}, "akbank": {"akbank.com"}, "yapikredi": {"yapikredi.com.tr"},
     "vakifbank": {"vakifbank.com.tr"}, "halkbank": {"halkbank.com.tr"}, "qnb": {"qnb.com.tr"},
     "denizbank": {"denizbank.com"}, "turkcell": {"turkcell.com.tr"},
@@ -76,9 +80,19 @@ BRANDS = {
     "ups": {"ups.com"}, "dhl": {"dhl.com"}, "trendyol": {"trendyol.com"},
     "hepsiburada": {"hepsiburada.com"}, "n11": {"n11.com"}, "gib": {"gib.gov.tr"},
     "migros": {"migros.com.tr"},
+    # magazalar: gercek reklamlari kendi adresinden, sahteleri rossmann-hediye.xyz gibi geliyor
+    "rossmann": {"rossmann.com.tr"}, "gratis": {"gratis.com"}, "watsons": {"watsons.com.tr"},
+    "a101": {"a101.com.tr"}, "bim": {"bim.com.tr"}, "sok": {"sokmarket.com.tr"},
+    "carrefour": {"carrefoursa.com"}, "boyner": {"boyner.com.tr"}, "lcw": {"lcw.com"},
+    "defacto": {"defacto.com.tr"}, "koton": {"koton.com"}, "teknosa": {"teknosa.com"},
+    "mediamarkt": {"mediamarkt.com.tr"}, "arcelik": {"arcelik.com.tr"},
+    "vestel": {"vestel.com.tr"}, "ciceksepeti": {"ciceksepeti.com"}, "getir": {"getir.com"},
+    "yemeksepeti": {"yemeksepeti.com"}, "opet": {"opet.com.tr"},
+    "shell": {"shell.com.tr", "shell.com"}, "netflix": {"netflix.com"},
+    "amazon": {"amazon.com.tr", "amazon.com"},
 }
 # Kısa kelimeler başka kelimelerin içinde de geçer ("ups" -> "groups"): yalnızca TAM kelime aranır
-EXACT_ONLY = {"ups", "gib", "mng", "ogs", "n11", "aras"}
+EXACT_ONLY = {"ups", "gib", "mng", "ogs", "n11", "aras", "bim", "sok", "getir"}
 # Metinde kurum adı farklı yazılabiliyor
 BRAND_TEXT_ALIASES = {"e-devlet": "edevlet", "e devlet": "edevlet", "turkiye.gov": "turkiye",
                       "yurtici kargo": "yurtici", "aras kargo": "aras", "mng kargo": "mng",
@@ -86,7 +100,7 @@ BRAND_TEXT_ALIASES = {"e-devlet": "edevlet", "e devlet": "edevlet", "turkiye.gov
                       "turk telekom": "turktelekom"}
 
 # models.py'deki KISALTICILAR listesine ek olarak bunlara da bakıyoruz
-EK_KISALTICILAR = {"ow.ly", "goo.gl", "s.id", "tiny.cc", "rebrand.ly", "v.gd", "kisa.link"}
+EK_KISALTICILAR = {"ow.ly", "goo.gl", "s.id", "tiny.cc", "rebrand.ly", "v.gd", "kisa.link", "go.link"}
 BAD_TLDS = {"xyz", "top", "icu", "click", "live", "site", "online", "shop", "vip", "cc", "buzz",
             "cfd", "sbs", "link", "work", "life", "club", "store", "rest", "fun", "monster",
             "cyou", "today", "tk", "ml", "ga", "cf", "gq", "pw", "bond", "support", "help"}
@@ -147,6 +161,8 @@ def degerlendir(mesaj):
     bulgular = []
     metin = katla(mesaj.text)
     linkler = list(mesaj.links)  # models.py'deki Link nesneleri (domain, uzanti, ip_mi, kisaltilmis)
+    # BUTUN linkler resmi adresse True. Yanina bir tane sahte link konduysa resmi link kurtarmaz
+    hepsi_resmi = bool(linkler) and all(resmi_mi(link.domain) for link in linkler)
 
     # ---- 1) metin kuralları
     acil = kelime_bul(metin, URGENCY)
@@ -162,7 +178,7 @@ def degerlendir(mesaj):
     zayif_odul = kelime_bul(metin, PRIZE_WEAK)
     if zayif_odul and not odul:
         # "hediye internet tanımlandı" gibi meşru mesajlar da var: link yoksa hafif sayılır
-        w = W_PRIZE if linkler else W_PRIZE_WEAK
+        w = W_PRIZE if linkler and not hepsi_resmi else W_PRIZE_WEAK
         bulgular.append((w, "Hediye/ücretsiz vaadi: " + ", ".join(zayif_odul[:3])))
     para = kelime_bul(metin, MONEY)
     if para:
@@ -176,6 +192,9 @@ def degerlendir(mesaj):
         gizli = gizli + kod
     if gizli:
         bulgular.append((W_CREDENTIAL, "Kişisel/finansal bilgi isteniyor: " + ", ".join(gizli[:3])))
+    bahis = kelime_bul(metin, GAMBLING)
+    if bahis:
+        bulgular.append((W_GAMBLING, "Bahis/casino ifadeleri: " + ", ".join(bahis[:3])))
     tikla = kelime_bul(metin, CTA)
     if tikla:
         bulgular.append((W_CTA, "Tıklamaya yönlendirme: " + ", ".join(tikla[:3])))
@@ -185,8 +204,7 @@ def degerlendir(mesaj):
 
     # ---- 2) link kuralları
     taklit_var = False
-    hepsi_resmi = bool(linkler)
-    if linkler:
+    if linkler and not hepsi_resmi:
         bulgular.append((W_HAS_LINK, "Mesajda bağlantı var (" + str(len(linkler)) + " adet)"))
     for link in linkler:
         host = link.domain
@@ -197,7 +215,6 @@ def degerlendir(mesaj):
             continue
         if resmi_mi(host):
             continue
-        hepsi_resmi = False
         kayitli = kayitli_alan_adi(host)
         uzanti = host.rsplit(".", 1)[-1]
 
@@ -205,7 +222,9 @@ def degerlendir(mesaj):
             bulgular.append((W_SHORTENER, "Kısaltılmış link (" + kayitli + ") gerçek adresi gizliyor"))
         if link.ip_mi:
             bulgular.append((W_IP_URL, "Alan adı yerine IP adresi kullanılmış (" + host + ")"))
-        elif uzanti in BAD_TLDS:
+        elif uzanti in BAD_TLDS and kayitli not in EK_KISALTICILAR:
+            if re.search(r"\d ?(tl|₺|lira)|₺ ?\d", metin):
+                bulgular.append((W_MONEY_BAD_TLD, "Para vaadi/tutarı ve şüpheli uzantılı link birlikte"))
             bulgular.append((W_BAD_TLD, "Şüpheli uzantı: ." + uzanti + " (" + host + ")"))
         if "xn--" in host:
             bulgular.append((W_PUNYCODE, "Sahte harfli (punycode) alan adı: " + host))
@@ -254,4 +273,11 @@ class RuleDetector(Detector):
         gerekceler = [neden for _, neden in bulgular[:6]]
         if not gerekceler:
             gerekceler = ["Şüpheli bir kural ipucu bulunmadı"]
-        return RiskReport(self.name, skor, gerekceler)
+        rapor = RiskReport(self.name, skor, gerekceler)
+        # reklama benzeyen dolandırıcılıklarda model yanılabiliyor, bu bulgular tek başına yetsin
+        nedenler = " ".join(neden for _, neden in bulgular)
+        if "taklit ediyor" in nedenler or "Bahis/casino" in nedenler:
+            rapor.en_az = 70
+        elif "şüpheli uzantılı link birlikte" in nedenler:
+            rapor.en_az = 40
+        return rapor

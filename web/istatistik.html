@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMS tarama istatistikleri</title>
+<meta name="theme-color" content="#1d1310">
+<link rel="icon" href="/logo.svg">
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+<main>
+  <section class="bant koyu">
+    <div class="iki">
+      <div>
+        <h1 id="toplam">Taramalar</h1>
+        <p class="giris" id="toplamyazi">&nbsp;</p>
+        <div class="sutunlar" id="skorlar" style="height:230px"></div>
+        <p class="soluk eksen">Risk skoru. 40'tan itibaren orta, 70'ten itibaren yüksek.</p>
+      </div>
+      <div>
+        <h3 class="canli">Son taramalar</h3>
+        <ul class="akis" id="akis"></ul>
+        <p class="soluk" id="gizlilik" style="margin-top:16px"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="bant turuncu">
+    <div class="iki">
+      <div>
+        <div class="buyuk" id="usomtoplam" style="font-size:clamp(54px,8vw,104px)">&nbsp;</div>
+        <h2 style="margin-top:14px">zararlı adres var, en çok da .com</h2>
+        <p class="giris">Yani sadece garip uzantılara bakmak yetmiyor. USOM listesini pandas ile inceledik, liste tarihi <span id="usomtarih"></span>.</p>
+      </div>
+      <div class="panel">
+        <h3>En sık uzantılar</h3>
+        <div class="cubuklar" id="uzantilar" style="--ad:76px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bant">
+    <div class="iki">
+      <div>
+        <h2>Sahte adreslerin sevdiği kelimeler</h2>
+        <p class="giris">Kaç USOM adresinde geçtiği. Başvuru, iade ve giriş en başta.</p>
+        <div class="cubuklar" id="tuzaklar"></div>
+      </div>
+      <div>
+        <h2>Dolandırıcı mesajlarda öne çıkan kelimeler</h2>
+        <p class="giris">Eğitim verimizde kaç mesajda geçtiği.</p>
+        <div class="cubuklar" id="kelimeler"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bant seftali">
+    <div class="iki">
+      <div>
+        <h2 id="uzunlukbaslik">Dolandırıcı mesajlar daha uzun</h2>
+        <p class="giris" id="uzunlukyazi"></p>
+        <div class="aciklama"><span style="--renk:var(--normal)">Normal</span><span style="--renk:var(--spam)">Dolandırıcı</span></div>
+        <div class="sutunlar" id="uzunluklar"></div>
+        <p class="soluk eksen">Mesajdaki karakter sayısı</p>
+      </div>
+      <div>
+        <h2 id="mlbaslik">Model ne kadar doğru?</h2>
+        <p class="giris">Eğitimde hiç görmediği 195 mesajda denedik. Hataların çoğu dolandırıcıyı kaçırması, o yüzden modele tek başına güvenmeyip kurallara ve USOM'a da bakıyoruz.</p>
+        <div class="matris" id="matris"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="/ortak.js"></script>
+<script>
+const KAYNAK = { web: "Web sayfası", telefon: "Telefondan SMS", client: "Terminal", toplu: "Toplu tarama", sinif: "Canlı ekran" };
+let ilk = true, sonToplam = 0;
+
+function once(sn) {
+  if (sn < 60) return "az önce";
+  if (sn < 3600) return Math.floor(sn / 60) + " dk önce";
+  if (sn < 86400) return Math.floor(sn / 3600) + " saat önce";
+  return Math.floor(sn / 86400) + " gün önce";
+}
+
+function canliCiz(v) {
+  bul("toplam").textContent = v.total ? sayi(v.total) + " mesaj tarandı" : "Henüz tarama yok";
+  const y = v.levels["YÜKSEK"] || 0;
+  bul("toplamyazi").textContent = v.total
+    ? (v.counted < v.total ? "Son " + sayi(v.counted) + " taramanın " : "Bunların ") + sayi(y) + " tanesi yüksek riskli (%" + Math.round(y / v.counted * 100) + ")."
+    : "Bir mesaj tara, sonuç birkaç saniye içinde burada görünsün.";
+
+  const enBuyuk = Math.max(...v.bins, 1);
+  const kutu = bul("skorlar");
+  if (!kutu.children.length) {
+    v.bins.forEach(function (_, i) {
+      const sutun = eleman("div");
+      sutun.append(eleman("i"), eleman("em", i * 10));
+      kutu.append(sutun);
+    });
+  }
+  v.bins.forEach(function (n, i) {
+    const renk = { "YÜKSEK": "#ff5a72", "ORTA": "#f0a92e", "DÜŞÜK": "#3fbf80" }[seviyeBul(i * 10)];
+    const i_ = kutu.children[i].firstChild;
+    i_.style.height = n / enBuyuk * 100 + "%";
+    i_.style.setProperty("--renk", renk);
+    kutu.children[i].dataset.ipucu = i * 10 + "-" + (i === 9 ? 100 : i * 10 + 9) + " skor: " + sayi(n) + " mesaj";
+  });
+
+  const yeni = ilk ? 0 : v.total - sonToplam;
+  bul("akis").replaceChildren(...v.last.slice(0, 8).map(function (s, i) {
+    const li = eleman("li", undefined, "r-" + s.level + (i < yeni ? " yeni" : ""));
+    li.append(eleman("b", s.score), eleman("span", s.text || KAYNAK[s.source] || s.source), eleman("span", once(s.ago), "soluk"));
+    return li;
+  }));
+  if (!v.last.length) bul("akis").replaceChildren(eleman("li", ""));
+  bul("gizlilik").textContent = v.public
+    ? "Mesajların metnini kaydetmiyoruz, sadece skorunu. Site yeniden başlayınca sayaç sıfırlanıyor."
+    : "Kayıtlar bu bilgisayardaki SQLite veritabanından geliyor.";
+  ilk = false;
+  sonToplam = v.total;
+}
+
+async function canli() {
+  let bekle = 3000;
+  try {
+    const v = await (await fetch("/veri")).json();
+    canliCiz(v);
+    if (v.public) bekle = 8000;  // ucretsiz sunucuyu yormayalim
+  } catch (e) {
+    bul("toplamyazi").textContent = "Sunucuya ulaşılamıyor, tekrar deniyoruz.";
+  }
+  setTimeout(canli, bekle);
+}
+canli();
+
+fetch("/analiz.json").then(c => c.json()).then(function (a) {
+  bul("usomtoplam").textContent = sayi(a.usom.toplam);
+  bul("usomtarih").textContent = new Date(a.usom.tarih + "T12:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+  const yuzde = n => "%" + (n / a.usom.toplam * 100).toFixed(1).replace(".", ",");
+  cubuklar(bul("uzantilar"), a.usom.uzantilar.map(([ad, n]) => [ad, n, "Listenin " + yuzde(n) + " kadarı"]), "var(--koyu)");
+  cubuklar(bul("tuzaklar"), a.usom.tuzaklar);
+  cubuklar(bul("kelimeler"), a.kelimeler.map(([ad, s, n]) => [ad, s, s + " dolandırıcı, " + n + " normal mesajda"]));
+
+  const s = a.sms;
+  bul("uzunlukyazi").textContent = "Dolandırıcı mesaj ortalama " + s.uzunluk_spam + ", normal mesaj " + s.uzunluk_normal + " karakter. "
+    + s.spam + " dolandırıcı ve " + s.normal + " normal mesajdan. " + s.reklam + " reklam ayrı sınıf, burada yok.";
+  // iki sinifta mesaj sayisi cok farkli, o yuzden adet degil kendi icindeki pay
+  const pay = [s.dilim_normal.map(n => n / s.normal), s.dilim_spam.map(n => n / s.spam)];
+  const enBuyuk = Math.max(...pay[0], ...pay[1]);
+  s.dilim_spam.forEach(function (n, i) {
+    const sutun = eleman("div");
+    [[pay[0][i], "normal"], [pay[1][i], "spam"]].forEach(function ([deger, renk]) {
+      const c = eleman("i");
+      c.style.height = deger / enBuyuk * 100 + "%";
+      c.style.setProperty("--renk", "var(--" + renk + ")");
+      sutun.append(c);
+    });
+    sutun.append(eleman("em", i === 8 ? "200+" : i * 25));
+    sutun.dataset.ipucu = s.dilim_normal[i] + " normal, " + n + " dolandırıcı";
+    bul("uzunluklar").append(sutun);
+  });
+
+  const [[dn, yanlis], [kacan, ds]] = a.ml.matris;
+  bul("mlbaslik").textContent = "Model %" + (a.ml.dogruluk * 100).toFixed(1).replace(".", ",") + " doğru";
+  [[ds, "dolandırıcıyı yakaladı", "iyi"], [kacan, "dolandırıcıyı kaçırdı"], [yanlis, "normal mesaja ya da reklama yanlış alarm verdi"], [dn, "normal mesajı ya da reklamı doğru bildi", "iyi"]].forEach(function ([n, yazi, sinif]) {
+    const d = eleman("div", undefined, sinif);
+    d.append(eleman("span", n, "buyuk"), yazi);
+    bul("matris").append(d);
+  });
+}).catch(() => {});
+</script>
+</body>
+</html>

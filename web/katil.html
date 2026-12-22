@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canlı ekrana katıl</title>
+<meta name="theme-color" content="#1d1310">
+<link rel="icon" href="/logo.svg">
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+<main>
+  <section class="bant seftali">
+    <div class="form katil">
+      <h1>Tilkiyi dene</h1>
+      <p class="giris">Bir SMS yaz ya da yapıştır, skoru tahtaya düşsün. Yazdığın kimseye görünmüyor.</p>
+      <form id="form">
+        <label for="mesaj">Mesaj</label>
+        <textarea id="mesaj" maxlength="500" required placeholder="Örneğin: Kargonuz teslim edilemedi, adresinizi güncelleyin…"></textarea>
+        <div class="alt"><button class="dugme" id="gonder">Gönder</button><span class="hata" id="hata" role="status"></span></div>
+      </form>
+      <div class="karar" id="karar" hidden><strong id="skor"></strong><span id="soz"></span></div>
+    </div>
+  </section>
+</main>
+<script src="/ortak.js"></script>
+<script>
+const oda = new URLSearchParams(location.search).get("oda") || "";
+const SOZ = { "DÜŞÜK": "Şüpheli bir şey görünmüyor", "ORTA": "Dikkatli ol, şüpheli yanları var", "YÜKSEK": "Büyük ihtimalle dolandırıcılık" };
+// telefonu tanimak icin rastgele numara, hiz siniri buna gore
+const kimlik = localStorage.getItem("kimlik") || Array.from(crypto.getRandomValues(new Uint8Array(8)), x => x.toString(16)).join("");
+localStorage.setItem("kimlik", kimlik);
+
+const dugme = bul("gonder");
+function bekle(sn) {
+  dugme.disabled = sn > 0;
+  dugme.textContent = sn > 0 ? sn + " sn bekle" : "Gönder";
+  if (sn > 0) setTimeout(bekle, 1000, sn - 1);
+}
+
+if (!oda) bul("hata").textContent = "Önce ekrandaki QR kodu okut.";
+bul("form").onsubmit = async function (e) {
+  e.preventDefault();
+  bul("hata").textContent = "";
+  dugme.disabled = true;
+  dugme.textContent = "Bakıyoruz…";
+  let sure = 0;
+  try {
+    const s = await yolla("/canli/gonder", { room: oda, phone: kimlik, text: bul("mesaj").value });
+    sure = s.wait || 0;
+    if (s.error) {
+      bul("hata").textContent = s.closed ? "Oda bulunamadı, ekrandaki QR kodu tekrar okut." : s.error;
+    } else {
+      bul("karar").hidden = false;
+      bul("karar").className = "karar r-" + (s.unsure ? "BELİRSİZ" : s.level);
+      bul("skor").textContent = s.score;
+      bul("soz").textContent = s.unsure ? "Bu mesajı pek tanıyamadık" : s.reklam ? "Reklam gibi duruyor" : SOZ[s.level];
+      bul("mesaj").value = "";
+    }
+  } catch (e) {
+    bul("hata").textContent = "Gönderilemedi, bir daha dene.";
+  }
+  bekle(sure);
+};
+</script>
+</body>
+</html>
