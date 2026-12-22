@@ -187,18 +187,20 @@ class SunucuTesti(unittest.TestCase):
         self.assertEqual(hatalar, [])
         self.assertEqual(sonra - once, 100)
 
-    def web(self, yol, metin=None):
-        # metin verilirse POST, verilmezse GET
+    def web(self, yol, metin=None, govde=None):
+        # metin ya da govde verilirse POST, verilmezse GET
         veri = None
         if metin is not None:
-            veri = json.dumps({"text": metin}).encode("utf-8")
+            govde = {"text": metin}
+        if govde is not None:
+            veri = json.dumps(govde).encode("utf-8")
         istek = urllib.request.Request("http://127.0.0.1:" + str(WEB_TEST_PORT) + yol, data=veri,
                                        headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(istek, timeout=10) as cevap:
             return cevap.read().decode("utf-8")
 
     def test_web_sayfasi(self):
-        for yol in ("/", "/toplu", "/istatistik", "/nasil"):
+        for yol in ("/", "/toplu", "/canli", "/katil", "/istatistik", "/nasil"):
             self.assertIn("ortak.js", self.web(yol))
         self.assertIn("usom", json.loads(self.web("/durum")))
         for yol in ("/olmayan", "/../data/own_sms.csv", "/../server/server.py"):  # web klasorunden disari cikilmasin
@@ -220,6 +222,23 @@ class SunucuTesti(unittest.TestCase):
             self.assertEqual(json.loads(self.web("/kontrol", metin))["unsure"], beklenen)
         reklam = json.loads(self.web("/kontrol", "Migros'ta hafta sonu %30 indirim! migros.com.tr"))
         self.assertEqual(reklam["marks"][-1][2], "resmi")
+
+    def test_canli_ekran(self):
+        def canli(yol, **veri):
+            return json.loads(self.web("/canli/" + yol, govde=veri))
+        ekran = canli("ac")
+        oda = ekran["room"]
+        sms = "Kargonuz teslim edilemedi, hemen tıklayın bit.ly/kargo1"
+        self.assertIn("score", canli("gonder", room=oda, phone="a", text=sms))
+        self.assertIn("wait", canli("gonder", room=oda, phone="a", text=sms))  # 5 saniye dolmadi
+        self.assertIn("score", canli("gonder", room=oda, phone="b", text=sms))
+        durum = canli("veri", room=oda)
+        self.assertEqual((len(durum["scores"]), durum["phones"]), (2, 2))
+        self.assertNotIn("Kargonuz", json.dumps(durum))  # mesaj metni ekrana gitmiyor
+        self.assertIn("error", canli("temizle", room=oda, key="yanlis"))
+        self.assertEqual(canli("temizle", room=oda, key=ekran["key"])["scores"], [])
+        self.assertEqual(canli("ac", room=oda, key=ekran["key"])["room"], oda)  # sayfa yenilenince ayni oda
+        self.assertNotEqual(canli("ac", room=oda, key="yanlis")["room"], oda)
 
     def toplu(self, ad, icerik):
         istek = urllib.request.Request("http://127.0.0.1:" + str(WEB_TEST_PORT) + "/toplu",

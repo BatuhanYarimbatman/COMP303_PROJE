@@ -10,7 +10,7 @@ function eleman(tur, yazi, sinif) {
   return e;
 }
 
-const SAYFALAR = [["/", "Tara"], ["/toplu", "Toplu tarama"], ["/istatistik", "İstatistik"], ["/nasil", "Nasıl çalışıyor"]];
+const SAYFALAR = [["/", "Tara"], ["/toplu", "Toplu"], ["/canli", "Canlı"], ["/istatistik", "İstatistik"], ["/nasil", "Nasıl?"]];
 
 function menuKur() {
   const ust = eleman("header", undefined, "ust");
@@ -37,6 +37,10 @@ function menuKur() {
   document.body.append(alt);
 }
 menuKur();
+
+async function yolla(adres, veri) {
+  return (await fetch(adres, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(veri) })).json();
+}
 
 // [[ad, deger, ipucu], ...] -> yatay cubuklar
 function cubuklar(kutu, veriler, renk, yaz = sayi) {

@@ -8,6 +8,7 @@ import json
 import os
 from urllib.parse import parse_qs
 
+import oda
 import web_veri
 
 MAX_BODY = 1000000  # toplu taramada dosya geliyor
@@ -17,7 +18,8 @@ METIN_ANAHTARLARI = ["text", "message", "msg", "body", "sms", "content"]
 GONDEREN_ANAHTARLARI = ["from", "sender", "phone", "number"]
 
 WEB_KLASORU = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
-SAYFALAR = {"/": "index.html", "/toplu": "toplu.html", "/istatistik": "istatistik.html", "/nasil": "nasil.html"}
+SAYFALAR = {"/": "index.html", "/toplu": "toplu.html", "/istatistik": "istatistik.html", "/nasil": "nasil.html",
+            "/canli": "canli.html", "/katil": "katil.html"}
 TIPLER = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
           ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8",
           ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2"}
@@ -156,6 +158,11 @@ def istek_isle(conn, addr, sms_isle, durum, skor_hesapla):
                 get_isle(conn, yol, durum, metod == "HEAD")
             elif metod == "POST" and yol == "/toplu":
                 toplu_isle(conn, body, skor_hesapla)
+            elif metod == "POST" and yol.startswith("/canli/"):
+                cevap = oda.isle(yol, json.loads(body.decode("utf-8")), skor_hesapla)
+                if yol == "/canli/ac" and not web_veri.INTERNETTE:
+                    cevap["ip"] = yerel_ip()  # telefon 127.0.0.1'e baglanamaz
+                json_gonder(conn, cevap)
             elif metod == "POST":
                 metin, gonderen = body_coz(body, basliklar.get("content-type", ""))
                 metin = metin.strip()
