@@ -187,6 +187,22 @@ td.neden { width: 34%; color: var(--soluk); font-size: 15px; }
 .katil { max-width: 620px !important; }
 .katil .karar { margin: 0; }
 
+/* oyun */
+.oyun .kart { padding: clamp(20px, 3vw, 36px); border-radius: 28px; background: white; min-height: 430px; }
+.oyun .balon { max-width: 100%; max-height: none; margin: 10px 0 26px; padding: 18px 22px; background: #f4f1ef; font-size: clamp(19px, 1.9vw, 26px); }
+.oyun .karar { margin: 0 0 16px; }
+.oyun .kart .giris { margin: 0 0 18px; }
+.secim { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.secim .dugme { min-height: 74px; padding-inline: 12px; font-size: 20px; }
+.seftali .secim .kotu, .seftali .secim .kotu:hover { background: var(--yuksek); color: white; }
+.seftali .secim .temiz, .seftali .secim .temiz:hover { background: var(--dusuk); color: white; }
+.secim .dugme:hover { filter: brightness(1.12); }
+.tabela { display: flex; gap: clamp(36px, 5vw, 80px); margin-top: 34px; font-size: 20px; font-weight: 700; }
+.tabela .buyuk { display: block; font-size: clamp(72px, 9vw, 130px); }
+.turlar { display: flex; gap: 8px; margin: 28px 0 0; padding: 0; list-style: none; }
+.turlar li { width: 46px; height: 10px; border-radius: 5px; background: #1d131026; }
+.turlar .simdi { background: var(--koyu); } .turlar .dogru { background: var(--dusuk); } .turlar .yanlis { background: var(--yuksek); }
+
 /* nasil */
 .ayar { display: grid; gap: 20px; margin-top: 28px; }
 .ayar label { display: flex; justify-content: space-between; margin-bottom: 6px; }
@@ -217,6 +233,9 @@ input[type=range] { width: 100%; height: 32px; accent-color: var(--koyu); }
   .telefon { box-shadow: inset 0 0 0 2px #54423a, 10px 14px 0 var(--turuncu); }
   .ekran { height: 470px; }
   .canliekran { grid-template-columns: minmax(0, 1fr); }
+  .tabela { margin-top: 18px; } .tabela div { display: flex; align-items: baseline; gap: 10px; } .tabela .buyuk { font-size: 40px; }
+  .turlar { margin-top: 14px; }
+  .oyun .kart { min-height: 0; }
   .kulvar { grid-template-columns: minmax(0, 1fr) max-content; gap: 8px 16px; }
   .kulvar .ilerleme { grid-row: 2; grid-column: 1 / -1; }
   .kulvar .ilerleme ~ .ilerleme { grid-row: 4; }

@@ -200,7 +200,7 @@ class SunucuTesti(unittest.TestCase):
             return cevap.read().decode("utf-8")
 
     def test_web_sayfasi(self):
-        for yol in ("/", "/toplu", "/canli", "/katil", "/istatistik", "/nasil"):
+        for yol in ("/", "/toplu", "/canli", "/katil", "/oyun", "/istatistik", "/nasil"):
             self.assertIn("ortak.js", self.web(yol))
         self.assertIn("usom", json.loads(self.web("/durum")))
         for yol in ("/olmayan", "/../data/own_sms.csv", "/../server/server.py"):  # web klasorunden disari cikilmasin

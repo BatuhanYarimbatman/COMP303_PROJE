@@ -10,7 +10,7 @@ function eleman(tur, yazi, sinif) {
   return e;
 }
 
-const SAYFALAR = [["/", "Tara"], ["/toplu", "Toplu"], ["/canli", "Canlı"], ["/istatistik", "İstatistik"], ["/nasil", "Nasıl?"]];
+const SAYFALAR = [["/", "Tara"], ["/toplu", "Toplu"], ["/canli", "Canlı"], ["/oyun", "Oyun"], ["/istatistik", "İstatistik"], ["/nasil", "Nasıl?"]];
 
 function menuKur() {
   const ust = eleman("header", undefined, "ust");

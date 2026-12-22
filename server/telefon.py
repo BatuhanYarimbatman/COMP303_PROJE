@@ -19,7 +19,7 @@ GONDEREN_ANAHTARLARI = ["from", "sender", "phone", "number"]
 
 WEB_KLASORU = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 SAYFALAR = {"/": "index.html", "/toplu": "toplu.html", "/istatistik": "istatistik.html", "/nasil": "nasil.html",
-            "/canli": "canli.html", "/katil": "katil.html"}
+            "/canli": "canli.html", "/katil": "katil.html", "/oyun": "oyun.html"}
 TIPLER = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
           ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8",
           ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2"}
