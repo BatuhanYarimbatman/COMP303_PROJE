@@ -196,7 +196,7 @@ class SunucuTesti(unittest.TestCase):
             veri = json.dumps(govde).encode("utf-8")
         istek = urllib.request.Request("http://127.0.0.1:" + str(WEB_TEST_PORT) + yol, data=veri,
                                        headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(istek, timeout=10) as cevap:
+        with urllib.request.urlopen(istek, timeout=60) as cevap:
             return cevap.read().decode("utf-8")
 
     def test_web_sayfasi(self):
@@ -222,6 +222,11 @@ class SunucuTesti(unittest.TestCase):
             self.assertEqual(json.loads(self.web("/kontrol", metin))["unsure"], beklenen)
         reklam = json.loads(self.web("/kontrol", "Migros'ta hafta sonu %30 indirim! migros.com.tr"))
         self.assertEqual(reklam["marks"][-1][2], "resmi")
+
+    def test_hiz_yarisi(self):
+        satirlar = [json.loads(s) for s in self.web("/yaris", govde={}).splitlines()]
+        for kulvar in ("sirali", "process"):  # ikisi de butun mesajlari bitirmeli
+            self.assertEqual([s["count"] for s in satirlar if s.get("lane") == kulvar][-1], satirlar[0]["total"])
 
     def test_canli_ekran(self):
         def canli(yol, **veri):

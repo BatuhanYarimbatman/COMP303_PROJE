@@ -128,6 +128,14 @@ def get_isle(conn, yol, durum, head):
             cevap_gonder(conn, "200 OK", f.read(), tip, head)
 
 
+def akis_baslat(conn):
+    # cevabin uzunlugunu bastan bilmiyoruz, Content-Length yazmadan satir satir yolluyoruz.
+    # baglanti kapaninca tarayici bittigini anliyor
+    conn.settimeout(30)
+    conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson; charset=utf-8\r\n"
+                 b"Cache-Control: no-cache\r\nX-Accel-Buffering: no\r\nConnection: close\r\n\r\n")
+
+
 def toplu_isle(conn, body, skor_hesapla):
     istek = json.loads(body.decode("utf-8"))
     mesajlar = web_veri.listeyi_coz(str(istek.get("name", "")), str(istek.get("content", "")))
@@ -138,11 +146,7 @@ def toplu_isle(conn, body, skor_hesapla):
         json_gonder(conn, {"error": "en fazla " + str(web_veri.MAX_LISTE) + " mesaj taranabilir, burada "
                            + str(len(mesajlar)) + " tane var"})
         return
-    # cevabin uzunlugunu bastan bilmiyoruz, Content-Length yazmadan satir satir yolluyoruz.
-    # baglanti kapaninca tarayici bittigini anliyor
-    conn.settimeout(30)
-    conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson; charset=utf-8\r\n"
-                 b"Cache-Control: no-cache\r\nX-Accel-Buffering: no\r\nConnection: close\r\n\r\n")
+    akis_baslat(conn)
     conn.sendall((json.dumps({"messages": mesajlar}, ensure_ascii=False) + "\n").encode("utf-8"))
     for satir in web_veri.json_satirlari(web_veri.toplu_tara(mesajlar, skor_hesapla)):
         conn.sendall(satir)
@@ -158,6 +162,10 @@ def istek_isle(conn, addr, sms_isle, durum, skor_hesapla):
                 get_isle(conn, yol, durum, metod == "HEAD")
             elif metod == "POST" and yol == "/toplu":
                 toplu_isle(conn, body, skor_hesapla)
+            elif metod == "POST" and yol == "/yaris":
+                akis_baslat(conn)
+                for satir in web_veri.yaris(skor_hesapla):
+                    conn.sendall((json.dumps(satir, ensure_ascii=False) + "\n").encode("utf-8"))
             elif metod == "POST" and yol.startswith("/canli/"):
                 cevap = oda.isle(yol, json.loads(body.decode("utf-8")), skor_hesapla)
                 if yol == "/canli/ac" and not web_veri.INTERNETTE:

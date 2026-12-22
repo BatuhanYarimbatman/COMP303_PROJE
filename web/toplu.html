@@ -57,6 +57,17 @@
       </table>
     </div>
   </section>
+
+  <section class="bant koyu">
+    <h2>Hız yarışı</h2>
+    <p class="giris">Aynı 850 mesaj önce sırayla, sonra 4 ayrı process ile taranıyor.</p>
+    <div class="kulvar ara">
+      <h3>Sırayla</h3><div class="ilerleme"><i id="y-sirali"></i></div><b class="buyuk" id="s-sirali">0,0 sn</b>
+      <h3 id="isci">4 process</h3><div class="ilerleme"><i id="y-process"></i></div><b class="buyuk" id="s-process">0,0 sn</b>
+    </div>
+    <p class="giris" id="yarisnot" role="status">&nbsp;</p>
+    <div><button class="dugme acik" id="yaris" style="margin-top:22px">Yarışı başlat</button></div>
+  </section>
 </main>
 
 <script src="/ortak.js"></script>
@@ -166,6 +177,38 @@ async function dosyaOku(dosya) {
   catch (e) { yazi = new TextDecoder("windows-1254").decode(veri); }
   tara(dosya.name, yazi);
 }
+
+bul("yaris").addEventListener("click", async function () {
+  const not = bul("yarisnot");
+  const saniye = n => n.toLocaleString("tr-TR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const sure = {};
+  let toplam = 1, acilis = 0;
+  this.disabled = true;
+  for (const k of ["sirali", "process"]) {
+    bul("y-" + k).style.width = 0;
+    bul("s-" + k).textContent = "0,0 sn";
+  }
+  not.textContent = "Sırayla taranıyor.";
+  try {
+    for await (const s of satirSatir(await fetch("/yaris", { method: "POST" }))) {
+      if (s.error) throw new Error(s.error);
+      if (s.total) { toplam = s.total; bul("isci").textContent = s.workers + " process"; }
+      else if (s.opening) not.textContent = "Process'ler açılıyor, her biri modeli kendisi yüklüyor.";
+      else if (s.opened) { acilis = s.opened; not.textContent = "Process'ler tarıyor."; }
+      else {
+        sure[s.lane] = s.seconds;
+        bul("y-" + s.lane).style.width = s.count / toplam * 100 + "%";
+        bul("s-" + s.lane).textContent = saniye(s.seconds) + " sn";
+      }
+    }
+    const kat = sure.sirali / sure.process;
+    not.textContent = (kat > 1.1 ? "Process'lerle " + saniye(kat) + " kat hızlı bitti. " : "Bu bilgisayarda process'ler hızlandırmadı. ")
+      + "Açılmaları ayrıca " + saniye(acilis) + " saniye sürdü" + (acilis > 1 ? ", o yüzden kısa listede kullanmıyoruz." : ".");
+  } catch (e) {
+    not.textContent = e instanceof TypeError ? "Sunucuya ulaşılamadı, birazdan tekrar dene." : e.message;
+  }
+  this.disabled = false;
+});
 
 bul("sec").addEventListener("click", () => bul("dosya").click());
 bul("dosya").addEventListener("change", function () { dosyaOku(this.files[0]); this.value = ""; });

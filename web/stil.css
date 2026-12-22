@@ -148,6 +148,11 @@ td.neden { width: 34%; color: var(--soluk); font-size: 15px; }
 .cubukalt .hap { background: var(--seftali); }
 .cubukalt .hap[aria-pressed=true] { background: var(--koyu); }
 
+.kulvar { display: grid; grid-template-columns: max-content minmax(0, 1fr) 170px; align-items: center; gap: 22px 28px; margin-bottom: 20px; }
+.kulvar .ilerleme { height: 44px; border-radius: 12px; background: #3a2a23; }
+.kulvar .buyuk { text-align: right; }
+.koyu .dugme.acik:hover { background: #3a2a23; }
+
 /* istatistik */
 .akis { list-style: none; margin: 18px 0 0; padding: 0; }
 .akis li { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--cizgi); font-size: 16px; }
@@ -212,6 +217,11 @@ input[type=range] { width: 100%; height: 32px; accent-color: var(--koyu); }
   .telefon { box-shadow: inset 0 0 0 2px #54423a, 10px 14px 0 var(--turuncu); }
   .ekran { height: 470px; }
   .canliekran { grid-template-columns: minmax(0, 1fr); }
+  .kulvar { grid-template-columns: minmax(0, 1fr) max-content; gap: 8px 16px; }
+  .kulvar .ilerleme { grid-row: 2; grid-column: 1 / -1; }
+  .kulvar .ilerleme ~ .ilerleme { grid-row: 4; }
+  .kulvar h3 ~ h3, .kulvar b ~ b { grid-row: 3; }
+  .kulvar .buyuk { font-size: 30px; }
   .kadran { max-width: 280px; margin-inline: auto; }
   .sayilar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sema { grid-template-columns: minmax(0, 1fr); }

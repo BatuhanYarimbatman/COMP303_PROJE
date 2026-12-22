@@ -153,6 +153,41 @@ def toplu_tara(mesajlar, skor_hesapla):
     yield {"done": True, "seconds": round(sure, 2)}
 
 
+def yaris(skor_hesapla):
+    # ayni 850 mesaj once sirayla, sonra 4 process ile. ikisi ayni anda calissa
+    # islemciyi paylasirlardi, sure yanlis cikardi
+    if INTERNETTE:
+        yield {"error": "Bu yarış laptopta çalışıyor. Ücretsiz sunucuda tek işlemcinin küçük bir parçası var, process açmak hızlandırmıyor."}
+        return
+    from batch import bulk_scan
+    mesajlar = bulk_scan.mesajlari_oku(bulk_scan.VARSAYILAN_VERI)
+    isci = min(4, os.cpu_count() or 1)
+    yield {"total": len(mesajlar), "workers": isci}
+    with tarama_lock:
+        t0 = time.perf_counter()
+        for i, mesaj in enumerate(mesajlar, 1):
+            skor_hesapla(mesaj)
+            if i % 25 == 0 or i == len(mesajlar):
+                yield {"lane": "sirali", "count": i, "seconds": round(time.perf_counter() - t0, 2)}
+
+        yield {"opening": True}
+        t0 = time.perf_counter()
+        try:
+            with multiprocessing.Pool(isci, initializer=bulk_scan._isci_hazirla) as havuz:
+                # butun isciler modeli yuklesin, acilis suresini ayri yaziyoruz
+                havuz.map_async(bulk_scan._hazir, range(isci * 4), chunksize=1).get(HAVUZ_BEKLE)
+                yield {"opened": round(time.perf_counter() - t0, 2)}
+                t0 = time.perf_counter()
+                gelen = havuz.imap(bulk_scan.skor_hesapla, mesajlar)
+                for i in range(1, len(mesajlar) + 1):
+                    gelen.next(HAVUZ_BEKLE)
+                    if i % 25 == 0 or i == len(mesajlar):
+                        yield {"lane": "process", "count": i, "seconds": round(time.perf_counter() - t0, 2)}
+        except (multiprocessing.TimeoutError, OSError) as e:
+            print("[!] yarista process havuzu acilmadi:", repr(e))
+            yield {"error": "Process'ler açılamadı, bir daha dene."}
+
+
 def satir(i, sonuc):
     return {"i": i, "score": sonuc["score"], "level": sonuc["level"],
             "reason": sonuc["reasons"][0] if sonuc["score"] == 100 else en_onemli(sonuc)}
