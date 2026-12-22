@@ -1,9 +1,11 @@
-# telefondan gelen SMS'leri alan kucuk HTTP sunucusu - Veysel
+# web sayfasini acan ve telefondan gelen SMS'leri alan kucuk HTTP sunucusu - Veysel
 # Flask kullanmadik, HTTP de aslinda TCP uzerinden giden duz yazi.
-# iPhone Kestirmeler ya da telefonun tarayicisi buraya POST atiyor.
+# tarayici GET / ile sayfayi aliyor, sayfa mesaji POST /kontrol ile yolluyor.
+# iPhone Kestirmeler de POST /sms atiyor.
 import socket
 import threading
 import json
+import os
 from urllib.parse import parse_qs
 
 MAX_BODY = 20000
@@ -12,17 +14,7 @@ MAX_BODY = 20000
 METIN_ANAHTARLARI = ["text", "message", "msg", "body", "sms", "content"]
 GONDEREN_ANAHTARLARI = ["from", "sender", "phone", "number"]
 
-FORM_SAYFASI = """<!DOCTYPE html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>SMS Dedektör</title></head>
-<body style="font-family:sans-serif;max-width:500px;margin:20px auto;padding:10px">
-<h2>Red Foxes SMS Dedektör</h2>
-<form method="POST" action="/sms">
-<textarea name="text" rows="6" style="width:100%" placeholder="Şüpheli SMS'i buraya yapıştır"></textarea><br><br>
-<button type="submit" style="font-size:18px;padding:10px 20px">Kontrol et</button>
-</form>
-SONUC
-</body></html>"""
+SAYFA_YOLU = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "index.html")
 
 
 def bul(sozluk, anahtarlar):
@@ -52,30 +44,18 @@ def body_coz(body, content_type):
     return yazi, ""  # duz yazi geldiyse
 
 
-def cevap_gonder(conn, durum, icerik, tip):
+def cevap_gonder(conn, durum, icerik, tip, sadece_baslik=False):
     govde = icerik.encode("utf-8")
     basliklar = "HTTP/1.1 " + durum + "\r\n"
     basliklar += "Content-Type: " + tip + "; charset=utf-8\r\n"
     basliklar += "Content-Length: " + str(len(govde)) + "\r\n"
     basliklar += "Connection: close\r\n\r\n"
+    if sadece_baslik:  # HEAD isteginde govde gonderilmiyor
+        govde = b""
     conn.sendall(basliklar.encode("utf-8") + govde)
 
 
-def sonuc_html(sonuc):
-    if "error" in sonuc:
-        return "<p style='color:red'>" + sonuc["error"] + "</p>"
-    renk = "green"
-    if sonuc["level"] == "ORTA":
-        renk = "orange"
-    if sonuc["level"] == "YÜKSEK":
-        renk = "red"
-    h = "<h1 style='color:" + renk + "'>" + str(sonuc["score"]) + " / 100 - " + sonuc["level"] + "</h1><ul>"
-    for r in sonuc["reasons"]:
-        h += "<li>" + r.replace("<", "&lt;") + "</li>"
-    return h + "</ul>"
-
-
-def istek_isle(conn, addr, sms_isle):
+def istek_isle(conn, addr, sms_isle, durum):
     try:
         conn.settimeout(10)  # telefon yarim birakirsa sonsuza kadar beklemeyelim
         # once basliklari oku (\r\n\r\n gelene kadar)
@@ -110,45 +90,48 @@ def istek_isle(conn, addr, sms_isle):
                 break
             body += parca
 
-        if metod == "GET":
-            # telefonun tarayicisindan acinca form cikiyor
-            cevap_gonder(conn, "200 OK", FORM_SAYFASI.replace("SONUC", ""), "text/html")
-        elif metod == "POST":
-            tip = basliklar.get("content-type", "")
-            metin, gonderen = body_coz(body, tip)
-            sonuc = sms_isle(metin.strip(), gonderen, "telefon")
-            if "x-www-form-urlencoded" in tip and "json" not in yol:
-                # tarayicidan geldiyse sayfa olarak goster
-                cevap_gonder(conn, "200 OK", FORM_SAYFASI.replace("SONUC", sonuc_html(sonuc)), "text/html")
+        yol = yol.split("?")[0]
+        if metod in ("GET", "HEAD"):  # hosting sitesi ayakta miyiz diye HEAD atiyor
+            head = metod == "HEAD"
+            if yol == "/":
+                with open(SAYFA_YOLU, encoding="utf-8") as f:
+                    cevap_gonder(conn, "200 OK", f.read(), "text/html", head)
+            elif yol == "/durum":
+                cevap_gonder(conn, "200 OK", json.dumps(durum()), "application/json", head)
             else:
-                cevap_gonder(conn, "200 OK", json.dumps(sonuc, ensure_ascii=False), "application/json")
+                cevap_gonder(conn, "404 Not Found", '{"error": "böyle bir sayfa yok"}', "application/json", head)
+        elif metod == "POST":
+            metin, gonderen = body_coz(body, basliklar.get("content-type", ""))
+            kaynak = "web" if yol == "/kontrol" else "telefon"
+            sonuc = sms_isle(metin.strip(), gonderen, kaynak)
+            cevap_gonder(conn, "200 OK", json.dumps(sonuc, ensure_ascii=False), "application/json")
         else:
             cevap_gonder(conn, "405 Method Not Allowed", '{"error": "sadece GET/POST"}', "application/json")
     except Exception as e:
-        print("[!] telefon istegi hatasi:", addr, e)
+        print("[!] web istegi hatasi:", addr, e)
     conn.close()
 
 
-def http_dongusu(port, sms_isle):
+def http_dongusu(port, sms_isle, durum):
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     try:
         s.bind(("0.0.0.0", port))
     except OSError:
-        print("[!] Telefon portu", port, "kullanımda, telefon alıcısı kapalı")
+        print("[!] Web portu", port, "kullanımda, web sayfası açılmadı")
         return
     s.listen()
     while True:
         conn, addr = s.accept()
         # her istek icin yine ayri thread
-        t = threading.Thread(target=istek_isle, args=(conn, addr, sms_isle))
+        t = threading.Thread(target=istek_isle, args=(conn, addr, sms_isle, durum))
         t.daemon = True
         t.start()
 
 
-def baslat(port, sms_isle):
-    # sms_isle: server.py'deki fonksiyon, parametre olarak veriyoruz (birbirini import etmesinler diye)
-    t = threading.Thread(target=http_dongusu, args=(port, sms_isle))
+def baslat(port, sms_isle, durum):
+    # sms_isle ve durum: server.py'deki fonksiyonlar, parametre olarak veriyoruz (birbirini import etmesinler diye)
+    t = threading.Thread(target=http_dongusu, args=(port, sms_isle, durum))
     t.daemon = True
     t.start()
 

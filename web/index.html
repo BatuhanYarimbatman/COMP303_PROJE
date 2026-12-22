@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMS Dedektörü - Red Foxes</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eef1f4; color: #1d2733;
+         font-family: "Segoe UI", -apple-system, Roboto, Arial, sans-serif; font-size: 17px; line-height: 1.5; }
+  .sayfa { max-width: 1060px; margin: 0 auto; padding: 32px 20px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  .aciklama { margin: 0 0 24px; color: #4d5b6a; }
+
+  .kolonlar { display: grid; grid-template-columns: 1fr 350px; gap: 28px; align-items: start; }
+  .kutu { background: white; border: 1px solid #d5dce3; border-radius: 10px; padding: 20px; }
+
+  label { display: block; font-weight: 600; margin-bottom: 8px; }
+  textarea { width: 100%; min-height: 120px; padding: 12px; font: inherit; color: inherit;
+             border: 1px solid #a9b4bf; border-radius: 8px; resize: vertical; }
+  #gonder { margin-top: 12px; padding: 12px 26px; font: inherit; font-weight: 600; color: white;
+            background: #1f4e79; border: 0; border-radius: 8px; cursor: pointer; }
+  #gonder:hover { background: #173b5c; }
+  #gonder:disabled { background: #8595a5; cursor: default; }
+  textarea:focus-visible, button:focus-visible { outline: 3px solid #7db1e0; outline-offset: 2px; }
+
+  #sonuc { margin-top: 24px; padding-top: 20px; border-top: 1px solid #d5dce3; }
+  .skor { font-size: 60px; font-weight: 700; line-height: 1; }
+  .seviye { font-size: 22px; font-weight: 700; margin-left: 10px; }
+  .cubuk { height: 12px; margin: 14px 0 20px; background: #e2e7ec; border-radius: 6px; overflow: hidden; }
+  .cubuk div { height: 100%; }
+  .DÜŞÜK { color: #1c7a43; }   .cubuk .DÜŞÜK { background: #1c7a43; }
+  .ORTA { color: #9a6100; }    .cubuk .ORTA { background: #d08a10; }
+  .YÜKSEK { color: #b3261e; }  .cubuk .YÜKSEK { background: #b3261e; }
+  .hata { color: #b3261e; margin: 0; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+  td { padding: 8px 0; border-bottom: 1px solid #e2e7ec; }
+  td:last-child { text-align: right; font-weight: 600; }
+  ul { margin: 0; padding-left: 20px; }
+  li { margin-bottom: 4px; overflow-wrap: anywhere; }
+
+  .ornek { display: block; width: 100%; margin-bottom: 10px; padding: 11px 14px; text-align: left;
+           font: inherit; font-size: 15px; color: inherit; background: white; overflow-wrap: anywhere;
+           border: 1px solid #d5dce3; border-radius: 4px 16px 16px 16px; cursor: pointer; }
+  .ornek:hover { border-color: #1f4e79; }
+  footer { margin-top: 32px; font-size: 14px; color: #4d5b6a; }
+  footer p { margin: 0 0 4px; }
+
+  @media (max-width: 800px) {
+    .sayfa { padding: 20px 14px; }
+    .kolonlar { grid-template-columns: 1fr; }
+    h1 { font-size: 25px; }
+  }
+</style>
+</head>
+<body>
+<div class="sayfa">
+  <h1>Dolandırıcı SMS Dedektörü</h1>
+  <p class="aciklama">Şüpheli mesajı yapıştır, 0-100 arası risk skorunu ve nedenlerini gör.</p>
+
+  <div class="kolonlar">
+    <main class="kutu">
+      <form id="form">
+        <label for="mesaj">Gelen SMS</label>
+        <textarea id="mesaj" maxlength="2000" placeholder="Mesajı buraya yapıştır"></textarea>
+        <button id="gonder" type="submit">Kontrol et</button>
+      </form>
+      <div id="sonuc" aria-live="polite" hidden></div>
+    </main>
+
+    <aside>
+      <h2>Örnek mesajlar</h2>
+      <div id="ornekler"></div>
+    </aside>
+  </div>
+
+  <footer>
+    <p id="durum"></p>
+    <p>Kişisel bilgi içeren mesajları yazma. Sonuç bir tahmindir, yanılabilir.</p>
+    <p>Red Foxes: Veysel Taşdemir, Batuhan Yarımbatman, Şule Hilal Özdemir. COMP 303, Yeditepe Üniversitesi</p>
+  </footer>
+</div>
+
+<script>
+// ornekleri biz yazdik. sadece e-devlet olanin linki gercekten USOM listesinde (skor 100 cikiyor)
+const ORNEKLER = [
+  "PTT: Kargonuz adres eksikliği nedeniyle teslim edilemedi. Bilgilerinizi güncelleyin: ptt-teslimat.xyz",
+  "e-Devlet: İade ödemeniz onaylandı. Almak için: e-devlet-2019-son-iade.com",
+  "Tebrikler! Çekilişte 5.000 TL kazandınız, hemen tıklayın bit.ly/odul5000",
+  "Aralık ayı elektrik faturanız 412,50 TL. Son ödeme tarihi 28.12.2026.",
+  "Kanka yarın lab kaçtaydı, 9'da mı başlıyor?"
+];
+const ISIMLER = { usom: "USOM kara listesi", ml: "Makine öğrenmesi", rules: "Kurallar" };
+
+const kutu = document.getElementById("mesaj");
+const buton = document.getElementById("gonder");
+const sonucAlani = document.getElementById("sonuc");
+
+// yazilari hep textContent ile koyuyoruz, mesajin icinde html varsa calismasin
+function eleman(tur, yazi, sinif) {
+  const e = document.createElement(tur);
+  if (yazi !== undefined) e.textContent = yazi;
+  if (sinif) e.className = sinif;
+  return e;
+}
+
+function hataGoster(yazi) {
+  sonucAlani.replaceChildren(eleman("p", yazi, "hata"));
+  sonucAlani.hidden = false;
+}
+
+function dedektorSonucu(d) {
+  if (d.detector !== "usom") return Math.round(d.score) + " / 100";
+  if (d.score === 100) return "listede var";
+  // liste daha inmediyse "listede yok" demek yanlis olur
+  if (d.reasons.length > 0) return "liste yükleniyor";
+  return "listede yok";
+}
+
+function sonucGoster(s) {
+  const baslik = eleman("div");
+  baslik.append(eleman("span", s.score, "skor " + s.level), eleman("span", s.level + " RİSK", "seviye " + s.level));
+
+  const cubuk = eleman("div", undefined, "cubuk");
+  const dolu = eleman("div", undefined, s.level);
+  dolu.style.width = s.score + "%";
+  cubuk.append(dolu);
+
+  const tablo = eleman("table");
+  for (const d of s.details) {
+    const satir = tablo.insertRow();
+    satir.append(eleman("td", ISIMLER[d.detector] || d.detector), eleman("td", dedektorSonucu(d)));
+  }
+
+  const liste = eleman("ul");
+  for (const n of s.reasons.concat(s.warnings)) liste.append(eleman("li", n));
+
+  sonucAlani.replaceChildren(baslik, cubuk, tablo, eleman("h2", "Neden bu skor?"), liste);
+  sonucAlani.hidden = false;
+}
+
+async function kontrolEt() {
+  if (kutu.value.trim() === "") {
+    hataGoster("Önce bir mesaj yapıştır.");
+    return;
+  }
+  buton.disabled = true;
+  buton.textContent = "Bakılıyor...";
+  try {
+    const cevap = await fetch("/kontrol", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: kutu.value })
+    });
+    const sonuc = await cevap.json();
+    if (sonuc.error) hataGoster("Hata: " + sonuc.error);
+    else sonucGoster(sonuc);
+  } catch (e) {
+    hataGoster("Sunucuya ulaşılamadı, birazdan tekrar dene.");
+  }
+  buton.disabled = false;
+  buton.textContent = "Kontrol et";
+}
+
+document.getElementById("form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  kontrolEt();
+});
+
+for (const yazi of ORNEKLER) {
+  const b = eleman("button", yazi, "ornek");
+  b.type = "button";
+  b.addEventListener("click", function () {
+    if (buton.disabled) return;
+    kutu.value = yazi;
+    kontrolEt();
+    kutu.scrollIntoView({ block: "center" });
+  });
+  document.getElementById("ornekler").append(b);
+}
+
+fetch("/durum").then(c => c.json()).then(function (d) {
+  const yazi = d.usom > 0 ? d.usom.toLocaleString("tr-TR") + " zararlı adres yüklü." : "USOM listesi indiriliyor.";
+  document.getElementById("durum").textContent = yazi;
+}).catch(function () {});
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 Sunucu açılınca iki şey dinliyor:
 - **5050**: bizim terminal client'larımız (JSON/TCP)
-- **8080**: telefon (HTTP). Açılışta şöyle bir satır yazıyor: `Telefon adresi: http://192.168.1.5:8080/sms`
+- **8080**: web sayfası ve telefon (HTTP). Açılışta şöyle bir satır yazıyor: `Telefon adresi: http://192.168.1.5:8080/sms`
 
 Telefondan gelen her SMS sunucu terminalinde ve `canli_izle.py` ekranında anında görünüyor.
 
@@ -16,7 +16,7 @@ Telefondan gelen her SMS sunucu terminalinde ve `canli_izle.py` ekranında anın
    `curl -X POST http://127.0.0.1:8080/sms -H "Content-Type: application/json" -d '{"text":"Kargonuz bekliyor www.ornek.com","from":"test"}'`
 
 ## 1) Uygulamasız yol (her telefonda çalışır, yedek)
-Telefonda Safari'den `http://<bilgisayarın IP'si>:8080/` aç. Bir kutu çıkıyor, SMS'i yapıştırıp **Kontrol et**'e basınca skor sayfada çıkıyor. Bu yolla da SMS canlı ekrana düşüyor.
+Telefonda Safari'den `http://<bilgisayarın IP'si>:8080/` aç. Web sayfası açılıyor, SMS'i yapıştırıp **Kontrol et**'e basınca skor çıkıyor. Bu yolla da SMS canlı ekrana düşüyor.
 
 ## 2) iPhone: gelen SMS'i otomatik gönder (Kestirmeler / Shortcuts)
 1. **Kestirmeler** → alttan **Otomasyon** → **+** (Yeni Otomasyon).

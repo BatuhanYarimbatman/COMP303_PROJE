@@ -2,9 +2,26 @@
 
 COMP 303 dönem projesi. Veysel Taşdemir, Batuhan Yarımbatman, Şule Hilal Özdemir.
 
-Şüpheli bir SMS'i client'a yapıştırıyoruz, sunucu mesajı USOM listesi, ML modeli ve kurallarla kontrol edip 0-100 arası bir risk skoru veriyor.
+Şüpheli bir SMS'i web sayfasına (ya da terminal client'ına) yapıştırıyoruz, sunucu mesajı USOM listesi, ML modeli ve kurallarla kontrol edip 0-100 arası bir risk skoru veriyor.
 
-## Çalıştırma
+## Web sayfası
+
+Windows'ta `baslat.bat`, Mac'te `baslat.command` dosyasına çift tıkla. Sunucu açılıyor, sayfa tarayıcıda kendiliğinden geliyor (http://127.0.0.1:8080). İnternet olmadan da çalışıyor. Açılan siyah pencereyi kapatınca site de kapanıyor.
+
+Sayfa `web/index.html`, onu gönderen kod `server/telefon.py`. Flask yok, HTTP'yi soketle kendimiz okuyoruz.
+
+İnternete koymak için Render'da (render.com) New > Web Service:
+
+```
+Branch: main
+Build Command: pip install -r requirements.txt && python -m scraper.usom_fetcher --ayna
+Start Command: python -u server/server.py
+Instance Type: Free
+```
+
+Port'u Render kendisi veriyor. Ücretsiz planda 15 dakika kimse girmezse site uyuyor, sonraki açılış 1 dakika kadar sürüyor. Sunumdan önce bir kere açmak lazım.
+
+## Terminalden çalıştırma
 
 Proje klasöründe:
 

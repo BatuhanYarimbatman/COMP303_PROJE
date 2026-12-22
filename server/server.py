@@ -15,12 +15,13 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))  # telefon.py ayni k
 
 from detector.models import Message, RiskReport
 from detector.base import kayitli_dedektorler
-import telefon  # telefondan gelen sms'ler icin http alici (ayni klasorde)
+import telefon  # web sayfasi ve telefondan gelen sms'ler (ayni klasorde)
 import gecmis_db
 
 HOST = "0.0.0.0"   # baska bilgisayardan da baglanilabilsin diye
 PORT = 5050
-TELEFON_PORT = 8080  # telefon buraya http ile gonderiyor
+# web sayfasi ve telefon bu portta. internete koyunca portu hosting sitesi PORT ile veriyor
+WEB_PORT = int(os.environ.get("PORT", 8080))
 MAX_SATIR = 20000  # bundan uzun mesaj gelirse kabul etmiyoruz (bytes)
 MAX_SMS = 2000     # sms metni en fazla bu kadar karakter
 DEDEKTOR_SURE = 5  # bir dedektor 5 saniyeden fazla surerse beklemiyoruz
@@ -184,7 +185,7 @@ def izleyicilere_gonder(sozluk):
 
 
 def sms_isle(text, gonderen, kaynak):
-    # hem client hem telefon bu fonksiyonu kullaniyor
+    # client, web sayfasi ve telefon bu fonksiyonu kullaniyor
     global sorgu_sayisi
     if not isinstance(text, str):
         return {"error": "mesaj metin olmalı"}
@@ -262,6 +263,14 @@ def istatistik():
     return cevap
 
 
+def durum():
+    # web sayfasinin altinda yaziyor
+    for det in dedektorler:
+        if det.name == "usom":
+            return {"usom": len(det.adresler)}
+    return {"usom": 0}
+
+
 def client_ile_ilgilen(conn, addr):
     print("[+] baglandi:", addr, "| thread:", threading.current_thread().name)
     buffer = b""
@@ -329,8 +338,9 @@ def main():
     s.settimeout(1)  # accept 1 sn'de bir uyaniyor, boylece ctrl+c windows'ta da calisiyor
     print("Sunucu calisiyor, port", port, "(kapatmak icin Ctrl+C)")
 
-    telefon.baslat(TELEFON_PORT, sms_isle)
-    print("Telefon adresi: http://" + telefon.yerel_ip() + ":" + str(TELEFON_PORT) + "/sms")
+    telefon.baslat(WEB_PORT, sms_isle, durum)
+    print("Web sayfasi: http://127.0.0.1:" + str(WEB_PORT))
+    print("Telefon adresi: http://" + telefon.yerel_ip() + ":" + str(WEB_PORT) + "/sms")
 
     try:
         while True:

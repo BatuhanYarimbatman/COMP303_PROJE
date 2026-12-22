@@ -8,6 +8,8 @@ import sys
 import threading
 import time
 import unittest
+import urllib.error
+import urllib.request
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(KOK)
@@ -19,6 +21,7 @@ from detector.models import Link, Message, RiskReport
 import server
 
 TEST_PORT = 5123
+WEB_TEST_PORT = 8123
 
 
 class LinkTesti(unittest.TestCase):
@@ -108,7 +111,8 @@ class SunucuTesti(unittest.TestCase):
     def setUpClass(cls):
         cls.sunucu = subprocess.Popen(
             [sys.executable, os.path.join(KOK, "server", "server.py"), str(TEST_PORT)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            env=dict(os.environ, PORT=str(WEB_TEST_PORT)))
         for _ in range(100):  # sunucu acilana kadar bekle (en fazla ~20 sn)
             try:
                 socket.create_connection(("127.0.0.1", TEST_PORT), timeout=1).close()
@@ -174,6 +178,29 @@ class SunucuTesti(unittest.TestCase):
             sonra = cevap_al(s)["total"]
         self.assertEqual(hatalar, [])
         self.assertEqual(sonra - once, 100)
+
+    def web(self, yol, metin=None):
+        # metin verilirse POST, verilmezse GET
+        veri = None
+        if metin is not None:
+            veri = json.dumps({"text": metin}).encode("utf-8")
+        istek = urllib.request.Request("http://127.0.0.1:" + str(WEB_TEST_PORT) + yol, data=veri,
+                                       headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(istek, timeout=10) as cevap:
+            return cevap.read().decode("utf-8")
+
+    def test_web_sayfasi(self):
+        self.assertIn("Dolandırıcı SMS Dedektörü", self.web("/"))
+        self.assertIn("usom", json.loads(self.web("/durum")))
+        with self.assertRaises(urllib.error.HTTPError):
+            self.web("/olmayan")
+
+    def test_web_kontrol(self):
+        kotu = json.loads(self.web("/kontrol", "PTT kargonuz teslim edilemedi: ptt-teslimat.xyz"))
+        iyi = json.loads(self.web("/kontrol", "Kanka yarın lab kaçta?"))
+        self.assertEqual(kotu["level"], "YÜKSEK")
+        self.assertEqual(iyi["level"], "DÜŞÜK")
+        self.assertEqual(json.loads(self.web("/kontrol", " ")), {"error": "boş mesaj"})
 
 
 if __name__ == "__main__":

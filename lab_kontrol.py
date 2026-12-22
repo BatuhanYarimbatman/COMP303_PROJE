@@ -108,7 +108,7 @@ except Exception:
 print("6) Portlar")
 # sunucu zaten aciksa 5050 dolu gorunur, once sunucuyu kapatip calistir
 for port, ne, cozum in [(5050, "sunucu", "python server/server.py 5051 gibi baska port ver"),
-                        (8080, "telefon", "telefon alicisi acilmaz, client ile demo yine calisir")]:
+                        (8080, "web sayfasi", "8080 kullanan programi kapat, yoksa web sayfasi acilmaz")]:
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         s.bind(("0.0.0.0", port))
