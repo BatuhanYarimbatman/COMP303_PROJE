@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMS dedektörü nasıl çalışıyor</title>
+<meta name="theme-color" content="#1d1310">
+<link rel="icon" href="/logo.svg">
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+<main>
+  <section class="bant turuncu">
+    <div class="iki" style="align-items:center">
+      <div>
+        <h1>Skor nasıl çıkıyor?</h1>
+        <p class="giris">Link devletin kara listesindeyse skor doğrudan 100. Değilse makine öğrenmesinin %70'i ile kuralların %30'unu topluyoruz. Kaydır, kendin gör.</p>
+        <div class="ayar">
+          <div class="anahtar"><input type="checkbox" id="usom"><label for="usom" style="margin:0">Link USOM listesinde</label></div>
+          <div><label for="ml">Makine öğrenmesi <output id="mly"></output></label><input type="range" id="ml" min="0" max="100" value="92"></div>
+          <div><label for="kural">Kurallar <output id="kuraly"></output></label><input type="range" id="kural" min="0" max="100" value="60"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div id="kadran" style="max-width:380px;margin-inline:auto"></div>
+        <div class="formul" id="formul" style="justify-content:center" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bant koyu">
+    <h2>Mesajın yolculuğu</h2>
+    <p class="giris">Web sayfası dahil her şeyi kendi yazdığımız soket sunucusu gönderiyor. Flask gibi hazır bir şey yok.</p>
+    <div class="sema">
+      <div><span>Web sayfası<small>HTTP</small></span><span>Telefondan gelen SMS<small>iPhone Kestirmeler, HTTP</small></span><span>Terminal<small>JSON, TCP 5050</small></span></div>
+      <div class="ok" aria-hidden="true">→</div>
+      <div><span class="orta">Sunucu<small>Her bağlantıya ayrı thread, ortak veride Lock. Linkleri ayıklayıp mesajı üç dedektöre veriyor.</small></span></div>
+      <div class="ok" aria-hidden="true">→</div>
+      <div><span>USOM listesi<small>set içinde arama</small></span><span>Makine öğrenmesi<small>TF-IDF + Naive Bayes</small></span><span>Kurallar<small>Türkçe kelime ve link ipuçları</small></span></div>
+      <div class="ok" aria-hidden="true">→</div>
+      <div><span class="orta">Skor ve nedenleri<small>0-100</small></span><span>Geçmiş<small>SQLite</small></span></div>
+    </div>
+  </section>
+
+  <section class="bant">
+    <h2>Üç farklı soru soruyoruz</h2>
+    <div class="uc ara">
+      <div class="dedektor"><h3>Bu link daha önce ihbar edilmiş mi?</h3><p style="margin-top:12px">Resmi USOM listesini saatte bir güncelliyoruz. a.b.kotu.com gelirse kotu.com'a da bakıyoruz. Kesin ama sadece bilinenleri yakalar.</p></div>
+      <div class="dedektor"><h3>Bu mesaj spam gibi mi yazılmış?</h3><p style="margin-top:12px">875 Türkçe mesajla eğittiğimiz model kelimelere bakıp bir olasılık veriyor. Yeni sahte siteleri de fark edebilir ama bazen kampanya mesajına da spam der.</p></div>
+      <div class="dedektor"><h3>Dolandırıcı numaraları var mı?</h3><p style="margin-top:12px">Acele ettirme, kurum adını taklit etme, kısaltılmış link gibi işaretlerin her birinin ağırlığı var. Her yeni işaret skoru biraz daha yükseltiyor.</p></div>
+    </div>
+  </section>
+
+  <section class="bant seftali">
+    <div class="iki">
+      <div>
+        <h2>İlk formülümüz hiçbirini yakalayamıyordu</h2>
+        <p class="giris">Planda USOM'un ağırlığı 0,5'ti. Link listede yoksa skor 50'yi geçemiyordu. Eğitimde olmayan 27 oltalama mesajıyla deneyip formülü değiştirdik.</p>
+        <p class="ara soluk">Yanlış alarm: seçtiğimiz formül 31 normal mesajın 4'üne 40 ve üstü verdi. Deneme kodu scripts/ablation.py.</p>
+      </div>
+      <div>
+        <h3>YÜKSEK çıkan oltalama mesajı (27'de)</h3>
+        <div class="cubuklar" id="deneme" style="--ad:150px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bant">
+    <div class="iki">
+      <div>
+        <h2>set, list'ten 188 bin kat hızlı</h2>
+        <p class="giris">505.988 adreslik listede bir adres aramanın süresi. list baştan sona bakıyor, set doğrudan yerini buluyor.</p>
+        <div class="cubuklar" id="arama" style="--ad:60px"></div>
+      </div>
+      <div>
+        <h2>Process'ler 4 kat hızlandırdı</h2>
+        <p class="giris">850 mesajı 4 çekirdekte taradık. GIL yüzünden thread'ler hesap işini hızlandırmıyor.</p>
+        <div class="cubuklar" id="toplu" style="--ad:130px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bant turuncu">
+    <h2>Derste gördüklerimiz nerede?</h2>
+    <dl class="konular" id="konular"></dl>
+  </section>
+
+  <section class="bant koyu">
+    <h2>Kim ne yaptı?</h2>
+    <div class="uc ara">
+      <div><h3>Veysel Taşdemir</h3><p style="margin-top:10px">Soket sunucu ve istemci, thread'ler, JSON protokolü, web sitesi, telefondan canlı SMS</p></div>
+      <div><h3>Batuhan Yarımbatman</h3><p style="margin-top:10px">USOM listesi ve güncelleme, SQLite geçmişi, decorator'lar, multiprocessing ile toplu tarama</p></div>
+      <div><h3>Şule Hilal Özdemir</h3><p style="margin-top:10px">Makine öğrenmesi modeli, kural dedektörü, veri analizi, rapor</p></div>
+    </div>
+  </section>
+</main>
+
+<script src="/ortak.js"></script>
+<script>
+const kadran = kadranKur(bul("kadran"));
+
+function hesapla() {
+  // server.py'deki skor_formulu ile ayni
+  const ml = Number(bul("ml").value), kural = Number(bul("kural").value), usom = bul("usom").checked;
+  const skor = usom ? 100 : Math.round(0.7 * ml + 0.3 * kural);
+  bul("mly").textContent = ml;
+  bul("kuraly").textContent = kural;
+  bul("ml").disabled = bul("kural").disabled = usom;
+  kadran(skor);
+  const son = eleman("span", skor + " " + seviyeBul(skor), "son r-" + seviyeBul(skor));
+  if (usom) bul("formul").replaceChildren(eleman("span", "USOM listesinde"), "=", son);
+  else bul("formul").replaceChildren(eleman("span", "0,7 × " + ml), "+", eleman("span", "0,3 × " + kural), "=", son);
+}
+for (const id of ["ml", "kural", "usom"]) bul(id).addEventListener("input", hesapla);
+hesapla();
+
+// sayilar scripts/ablation.py, batch/liste_set_olcum.py ve batch/bulk_scan.py ciktisi (raporda da var)
+cubuklar(bul("deneme"), [["Eski formül", 0], ["Sadece kurallar", 22], ["Seçtiğimiz formül", 25]], null, n => n + " / 27");
+cubuklar(bul("arama"), [["list", 3296.3], ["set", 0.017]], "var(--koyu)", n => sayi(n) + " µs");
+cubuklar(bul("toplu"), [["Sırayla", 4.18], ["4 thread", 4.37], ["4 process", 1.04]], "var(--koyu)", n => sayi(n) + " sn");
+
+const KONULAR = [
+  ["OOP", "Message, Link ve Detector sınıfları, üç dedektör aynı sınıftan türüyor"],
+  ["Metaclass", "Yeni yazılan dedektör kendiliğinden sunucuya kaydoluyor"],
+  ["Decorator", "Süre ölçme, loglama ve sonucu hafızada tutma"],
+  ["Veri yapıları", "506 bin adres set içinde"],
+  ["Thread ve Lock", "Her bağlantı ayrı thread, sayaç ve listeler Lock ile korunuyor"],
+  ["Multiprocessing", "Bilgisayarda büyük listeleri 4 process ile tarama"],
+  ["Soket", "TCP protokolümüz ve bu siteyi açan HTTP sunucusu"],
+  ["Web scraping", "USOM listesini resmi API'den sayfa sayfa çekme"],
+  ["Veri işleme", "JSON, CSV ve SQLite"],
+  ["Veri bilimi", "pandas ile SMS ve USOM analizi, istatistik sayfası"],
+  ["Makine öğrenmesi", "scikit-learn ile TF-IDF ve Naive Bayes"],
+  ["Sanal ortam", "venv ve requirements.txt"]
+];
+bul("konular").append(...KONULAR.map(function ([ad, yazi]) {
+  const d = eleman("div");
+  d.append(eleman("dt", ad), eleman("dd", yazi));
+  return d;
+}));
+</script>
+</body>
+</html>

@@ -8,7 +8,9 @@ COMP 303 dönem projesi. Veysel Taşdemir, Batuhan Yarımbatman, Şule Hilal Öz
 
 Windows'ta `baslat.bat`, Mac'te `baslat.command` dosyasına çift tıkla. Sunucu açılıyor, sayfa tarayıcıda kendiliğinden geliyor (http://127.0.0.1:8080). İnternet olmadan da çalışıyor. Açılan siyah pencereyi kapatınca site de kapanıyor.
 
-Sayfa `web/index.html`, onu gönderen kod `server/telefon.py`. Flask yok, HTTP'yi soketle kendimiz okuyoruz.
+Dört sayfa var. Tara tek mesaja bakıyor. Toplu tarama txt ya da csv alıp hepsini tarıyor (200 mesajdan sonra Batuhan'ın multiprocessing koduyla). İstatistik'te yapılan taramalar ve USOM ile SMS verisinin analizi var, `/sms` adresine telefondan gelen mesajlar da oraya düşüyor. Nasıl çalışıyor sayfası skoru ve projeyi anlatıyor.
+
+Sayfalar `web` klasöründe, onları gönderen kod `server/telefon.py`, verilerini hazırlayan `server/web_veri.py`. Flask yok, HTTP'yi soketle kendimiz okuyoruz. İstatistikteki analiz sayılarını yenilemek için `python analysis/web_verisi.py`.
 
 İnternete koymak için Render'da (render.com) New > Web Service:
 
@@ -19,7 +21,7 @@ Start Command: python -u server/server.py
 Instance Type: Free
 ```
 
-Port'u Render kendisi veriyor. Ücretsiz planda 15 dakika kimse girmezse site uyuyor, sonraki açılış 1 dakika kadar sürüyor. Sunumdan önce bir kere açmak lazım.
+Port'u Render kendisi veriyor. Ücretsiz planda 15 dakika kimse girmezse site uyuyor, sonraki açılış 1 dakika kadar sürüyor. Sunumdan önce bir kere açmak lazım. Uyuyunca oradaki istatistikler sıfırlanıyor. Sitede mesajların metni kaydedilmiyor, sadece skoru.
 
 ## Terminalden çalıştırma
 

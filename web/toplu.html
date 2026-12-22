@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toplu SMS tarama</title>
+<meta name="theme-color" content="#1d1310">
+<link rel="icon" href="/logo.svg">
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+<main>
+  <section class="bant turuncu">
+    <div class="iki" style="align-items:center">
+      <div>
+        <h1>Yüzlerce SMS'i birden tara</h1>
+        <p class="giris">Bir dosya bırak, sonuçlar geldikçe listeye düşsün. En riskliler en üstte.</p>
+        <p class="ara" style="margin-bottom:12px"><b>Dosyan yok mu?</b> Kendi yazdığımız mesajlarla dene.</p>
+        <button class="dugme" id="ornek">Örnek listeyi tara</button>
+      </div>
+      <div>
+        <div class="birak" id="birak">
+          <strong>.txt ya da .csv dosyasını buraya bırak</strong>
+          <span>txt'de her satır bir mesaj, csv'de "text" ya da "mesaj" sütunu. En fazla 1.000 mesaj.</span>
+          <button class="dugme acik" id="sec">Dosya seç</button>
+          <input type="file" id="dosya" accept=".txt,.csv" hidden>
+        </div>
+        <p id="hata" class="hata" role="alert" style="margin-top:12px"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="bant" id="sonuc" hidden>
+    <h2 id="baslik" aria-live="polite"></h2>
+    <p class="giris" id="yontem"></p>
+    <div class="ilerleme ara"><i id="ilerleme"></i></div>
+    <div class="sayilar">
+      <div><div class="buyuk" id="n-hepsi">0</div><span>taranan mesaj</span></div>
+      <div class="r-YÜKSEK"><div class="buyuk" id="n-YÜKSEK">0</div><span>yüksek risk</span></div>
+      <div class="r-ORTA"><div class="buyuk" id="n-ORTA">0</div><span>orta risk</span></div>
+      <div class="r-DÜŞÜK"><div class="buyuk" id="n-DÜŞÜK">0</div><span>düşük risk</span></div>
+    </div>
+    <div class="dagilim" aria-hidden="true"><i class="r-YÜKSEK" id="d-YÜKSEK"></i><i class="r-ORTA" id="d-ORTA"></i><i class="r-DÜŞÜK" id="d-DÜŞÜK"></i></div>
+
+    <div class="cubukalt ara">
+      <button class="hap" data-seviye="" aria-pressed="true">Hepsi</button>
+      <button class="hap" data-seviye="YÜKSEK" aria-pressed="false">Yüksek</button>
+      <button class="hap" data-seviye="ORTA" aria-pressed="false">Orta</button>
+      <button class="hap" data-seviye="DÜŞÜK" aria-pressed="false">Düşük</button>
+      <button class="dugme acik" id="indir" style="margin-left:auto" disabled>Sonuçları indir (csv)</button>
+    </div>
+    <div class="tablo" tabindex="0" aria-label="Sonuç listesi">
+      <table>
+        <thead><tr><th>Skor</th><th>Mesaj</th><th class="neden">En önemli işaret</th></tr></thead>
+        <tbody id="satirlar"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script src="/ortak.js"></script>
+<script>
+let sonuclar = [];
+let suzgec = "";
+let calisiyor = false;
+
+function tabloCiz() {
+  // en riskli en ustte
+  const gosterilen = sonuclar.filter(s => !suzgec || s.level === suzgec).sort((a, b) => b.score - a.score || a.i - b.i);
+  bul("satirlar").replaceChildren(...gosterilen.map(function (s) {
+    const tr = eleman("tr", undefined, "r-" + s.level);
+    tr.append(eleman("td", s.score, "no"), eleman("td", s.text), eleman("td", s.reason, "neden"));
+    return tr;
+  }));
+  if (gosterilen.length === 0 && !calisiyor) {
+    const td = eleman("td", "Bu seviyede mesaj yok.");
+    td.colSpan = 3;
+    bul("satirlar").append(td);
+  }
+}
+
+function sayilariYaz(toplam) {
+  bul("n-hepsi").textContent = sayi(sonuclar.length);
+  for (const seviye of ["YÜKSEK", "ORTA", "DÜŞÜK"]) {
+    const n = sonuclar.filter(s => s.level === seviye).length;
+    bul("n-" + seviye).textContent = sayi(n);
+    bul("d-" + seviye).style.flexGrow = n;
+  }
+  bul("ilerleme").style.width = sonuclar.length / toplam * 100 + "%";
+}
+
+async function* satirSatir(cevap) {
+  // sunucu her sonucu ayri satirda yolluyor, satir yarim gelebilir (client.py'deki buffer gibi)
+  const okuyucu = cevap.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  while (true) {
+    const { value, done } = await okuyucu.read();
+    if (done) break;
+    buffer += value;
+    const satirlar = buffer.split("\n");
+    buffer = satirlar.pop();
+    for (const s of satirlar) yield JSON.parse(s);
+  }
+}
+
+async function tara(ad, icerik) {
+  if (calisiyor) return;
+  calisiyor = true;
+  bul("hata").textContent = "";
+  bul("ornek").disabled = bul("sec").disabled = bul("indir").disabled = true;
+  sonuclar = [];
+  let mesajlar = [], toplam = 1, bitti = false, cokluMu = false, sonCizim = 0;
+  try {
+    const cevap = await fetch("/toplu", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: ad, content: icerik }) });
+    if (cevap.headers.get("Content-Type").startsWith("application/json")) throw new Error((await cevap.json()).error);
+    bul("sonuc").hidden = false;
+    bul("baslik").textContent = "Taranıyor";
+    bul("yontem").textContent = "";
+    sayilariYaz(1);
+    tabloCiz();
+    bul("sonuc").scrollIntoView();
+    for await (const s of satirSatir(cevap)) {
+      if (s.messages) mesajlar = s.messages;
+      else if (s.total) {
+        toplam = s.total;
+        cokluMu = s.method === "multiprocessing";
+        bul("yontem").textContent = cokluMu
+          ? sayi(toplam) + " mesaj, " + s.workers + " ayrı process ile. Her process modeli kendisi yüklüyor, başlaması birkaç saniye sürebilir."
+          : "Mesajlar sırayla taranıyor.";
+      } else if (s.done) {
+        bitti = true;
+        bul("baslik").textContent = sayi(toplam) + " mesaj " + sayi(s.seconds) + " saniyede tarandı";
+        if (!cokluMu) bul("yontem").textContent = "En riskliler üstte. Bir seviyeye basıp süzebilirsin.";
+      } else {
+        sonuclar.push({ ...s, text: mesajlar[s.i] });
+        if (performance.now() - sonCizim > 250) {  // her satirda cizmek tarayiciyi yoruyor
+          sonCizim = performance.now();
+          sayilariYaz(toplam);
+          tabloCiz();
+        }
+      }
+    }
+    if (!bitti) throw new Error("bağlantı yarıda koptu, gelen sonuçlar aşağıda");
+  } catch (e) {
+    bul("hata").textContent = e instanceof TypeError ? "Sunucuya ulaşılamadı, birazdan tekrar dene." : "Olmadı: " + e.message;
+    if (sonuclar.length) bul("baslik").textContent = "Tarama yarıda kaldı";
+  }
+  calisiyor = false;
+  sayilariYaz(toplam);
+  tabloCiz();
+  bul("ornek").disabled = bul("sec").disabled = false;
+  bul("indir").disabled = sonuclar.length === 0;
+}
+
+async function dosyaOku(dosya) {
+  if (!dosya) return;
+  if (!/\.(txt|csv)$/i.test(dosya.name)) {
+    bul("hata").textContent = "Sadece .txt ve .csv dosyası okuyabiliyoruz.";
+    return;
+  }
+  // Excel bazen utf-8 yerine windows-1254 kaydediyor
+  const veri = await dosya.arrayBuffer();
+  let yazi;
+  try { yazi = new TextDecoder("utf-8", { fatal: true }).decode(veri); }
+  catch (e) { yazi = new TextDecoder("windows-1254").decode(veri); }
+  tara(dosya.name, yazi);
+}
+
+bul("sec").addEventListener("click", () => bul("dosya").click());
+bul("dosya").addEventListener("change", function () { dosyaOku(this.files[0]); this.value = ""; });
+const birak = bul("birak");
+birak.addEventListener("dragover", e => { e.preventDefault(); birak.classList.add("ustunde"); });
+birak.addEventListener("dragleave", () => birak.classList.remove("ustunde"));
+birak.addEventListener("drop", e => { e.preventDefault(); birak.classList.remove("ustunde"); dosyaOku(e.dataTransfer.files[0]); });
+bul("ornek").addEventListener("click", async function () {
+  try {
+    const liste = await (await fetch("/ornek")).json();
+    tara("ornek.txt", liste.join("\n"));
+  } catch (e) { bul("hata").textContent = "Sunucuya ulaşılamadı, birazdan tekrar dene."; }
+});
+document.querySelectorAll("[data-seviye]").forEach(d => d.addEventListener("click", function () {
+  suzgec = d.dataset.seviye;
+  document.querySelectorAll("[data-seviye]").forEach(x => x.setAttribute("aria-pressed", x === d));
+  tabloCiz();
+}));
+bul("indir").addEventListener("click", function () {
+  const hucre = y => '"' + String(y).replace(/^([=+\-@])/, "'$1").replaceAll('"', '""') + '"';  // Excel formul sanmasin
+  const satirlar = [["mesaj", "skor", "seviye", "neden"], ...sonuclar.map(s => [s.text, s.score, s.level, s.reason])];
+  const a = eleman("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + satirlar.map(s => s.map(hucre).join(";")).join("\r\n")], { type: "text/csv" }));
+  a.download = "tarama_sonucu.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+</script>
+</body>
+</html>

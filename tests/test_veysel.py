@@ -10,6 +10,7 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+from unittest import mock
 
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(KOK)
@@ -19,6 +20,7 @@ os.environ["USOM_GUNCELLEME"] = "0"  # testte USOM listesi internetten inmesin
 from detector.base import Detector, kayitli_dedektorler
 from detector.models import Link, Message, RiskReport
 import server
+import web_veri
 
 TEST_PORT = 5123
 WEB_TEST_PORT = 8123
@@ -190,10 +192,12 @@ class SunucuTesti(unittest.TestCase):
             return cevap.read().decode("utf-8")
 
     def test_web_sayfasi(self):
-        self.assertIn("Dolandırıcı SMS Dedektörü", self.web("/"))
+        for yol in ("/", "/toplu", "/istatistik", "/nasil"):
+            self.assertIn("ortak.js", self.web(yol))
         self.assertIn("usom", json.loads(self.web("/durum")))
-        with self.assertRaises(urllib.error.HTTPError):
-            self.web("/olmayan")
+        for yol in ("/olmayan", "/../data/own_sms.csv", "/../server/server.py"):  # web klasorunden disari cikilmasin
+            with self.assertRaises(urllib.error.HTTPError):
+                self.web(yol)
 
     def test_web_kontrol(self):
         kotu = json.loads(self.web("/kontrol", "PTT kargonuz teslim edilemedi: ptt-teslimat.xyz"))
@@ -201,6 +205,34 @@ class SunucuTesti(unittest.TestCase):
         self.assertEqual(kotu["level"], "YÜKSEK")
         self.assertEqual(iyi["level"], "DÜŞÜK")
         self.assertEqual(json.loads(self.web("/kontrol", " ")), {"error": "boş mesaj"})
+        # sayfada alti cizilecek yerler
+        self.assertIn([len("PTT kargonuz teslim edilemedi: "), 47, "link"], kotu["marks"])
+
+    def toplu(self, ad, icerik):
+        istek = urllib.request.Request("http://127.0.0.1:" + str(WEB_TEST_PORT) + "/toplu",
+                                       data=json.dumps({"name": ad, "content": icerik}).encode("utf-8"))
+        with urllib.request.urlopen(istek, timeout=30) as cevap:
+            return [json.loads(s) for s in cevap.read().decode("utf-8").splitlines()]
+
+    def test_toplu_tarama(self):
+        once = json.loads(self.web("/veri"))["total"]
+        satirlar = self.toplu("liste.csv", "no;mesaj\n1;Kanka yarın lab kaçta?\n2;PTT kargonuz teslim edilemedi: ptt-teslimat.xyz\n")
+        self.assertEqual(satirlar[1]["total"], 2)
+        self.assertEqual([s["level"] for s in satirlar[2:4]], ["DÜŞÜK", "YÜKSEK"])
+        self.assertTrue(satirlar[-1]["done"])
+        self.assertEqual(json.loads(self.web("/veri"))["total"], once + 2)
+        self.assertIn("error", self.toplu("bos.txt", "\n\n")[0])
+        self.assertIn("error", self.toplu("uzun.txt", "a\n" * 1001)[0])
+
+    def test_internette_metin_saklanmiyor(self):
+        # Render'da herkes ayni sayfayi goruyor, baskasinin mesaji gorunmesin
+        sonuc = {"score": 5, "level": "DÜŞÜK", "reasons": [], "warnings": [], "details": []}
+        with mock.patch.object(server, "INTERNETTE", True), mock.patch.object(web_veri, "INTERNETTE", True), \
+                mock.patch.object(server, "skor_hesapla", return_value=sonuc):
+            server.sms_isle("gizli mesaj 4821", "0555", "web")
+            list(web_veri.toplu_tara(["gizli mesaj 4821"], server.skor_hesapla))
+        son = web_veri.istatistik()["last"][:2]
+        self.assertEqual([s["text"] for s in son], ["", ""])
 
 
 if __name__ == "__main__":

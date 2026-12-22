@@ -17,6 +17,7 @@ from detector.models import Message, RiskReport
 from detector.base import kayitli_dedektorler
 import telefon  # web sayfasi ve telefondan gelen sms'ler (ayni klasorde)
 import gecmis_db
+from web_veri import INTERNETTE
 
 HOST = "0.0.0.0"   # baska bilgisayardan da baglanilabilsin diye
 PORT = 5050
@@ -195,6 +196,8 @@ def sms_isle(text, gonderen, kaynak):
         return {"error": "mesaj çok uzun (en fazla " + str(MAX_SMS) + " karakter)"}
 
     sonuc = skor_hesapla(text)
+    if INTERNETTE:
+        text = ""  # sitede baskalarinin mesajini ne kaydediyoruz ne ekrana yaziyoruz, sadece skor
     # ortak veriye yazarken lock
     with lock:
         sorgu_sayisi = sorgu_sayisi + 1
@@ -327,6 +330,12 @@ def main():
     acilis_kontrol()
     print("Yuklenen dedektorler:", [d.name for d in dedektorler])
 
+    if INTERNETTE:
+        # hosting sitesi sadece web portunu disari aciyor, terminal client'lari icin 5050'ye gerek yok
+        print("Site aciliyor, port", WEB_PORT)
+        telefon.http_dongusu(WEB_PORT, sms_isle, durum, skor_hesapla)
+        return
+
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # tekrar acinca "address in use" demesin
     try:
@@ -338,7 +347,7 @@ def main():
     s.settimeout(1)  # accept 1 sn'de bir uyaniyor, boylece ctrl+c windows'ta da calisiyor
     print("Sunucu calisiyor, port", port, "(kapatmak icin Ctrl+C)")
 
-    telefon.baslat(WEB_PORT, sms_isle, durum)
+    telefon.baslat(WEB_PORT, sms_isle, durum, skor_hesapla)
     print("Web sayfasi: http://127.0.0.1:" + str(WEB_PORT))
     print("Telefon adresi: http://" + telefon.yerel_ip() + ":" + str(WEB_PORT) + "/sms")
 

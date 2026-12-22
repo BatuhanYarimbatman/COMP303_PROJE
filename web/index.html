@@ -3,188 +3,245 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SMS Dedektörü - Red Foxes</title>
-<link rel="icon" href="data:,">
-<style>
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #eef1f4; color: #1d2733;
-         font-family: "Segoe UI", -apple-system, Roboto, Arial, sans-serif; font-size: 17px; line-height: 1.5; }
-  .sayfa { max-width: 1060px; margin: 0 auto; padding: 32px 20px; }
-  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; }
-  h2 { font-size: 18px; margin: 0 0 12px; }
-  .aciklama { margin: 0 0 24px; color: #4d5b6a; }
-
-  .kolonlar { display: grid; grid-template-columns: 1fr 350px; gap: 28px; align-items: start; }
-  .kutu { background: white; border: 1px solid #d5dce3; border-radius: 10px; padding: 20px; }
-
-  label { display: block; font-weight: 600; margin-bottom: 8px; }
-  textarea { width: 100%; min-height: 120px; padding: 12px; font: inherit; color: inherit;
-             border: 1px solid #a9b4bf; border-radius: 8px; resize: vertical; }
-  #gonder { margin-top: 12px; padding: 12px 26px; font: inherit; font-weight: 600; color: white;
-            background: #1f4e79; border: 0; border-radius: 8px; cursor: pointer; }
-  #gonder:hover { background: #173b5c; }
-  #gonder:disabled { background: #8595a5; cursor: default; }
-  textarea:focus-visible, button:focus-visible { outline: 3px solid #7db1e0; outline-offset: 2px; }
-
-  #sonuc { margin-top: 24px; padding-top: 20px; border-top: 1px solid #d5dce3; }
-  .skor { font-size: 60px; font-weight: 700; line-height: 1; }
-  .seviye { font-size: 22px; font-weight: 700; margin-left: 10px; }
-  .cubuk { height: 12px; margin: 14px 0 20px; background: #e2e7ec; border-radius: 6px; overflow: hidden; }
-  .cubuk div { height: 100%; }
-  .DÜŞÜK { color: #1c7a43; }   .cubuk .DÜŞÜK { background: #1c7a43; }
-  .ORTA { color: #9a6100; }    .cubuk .ORTA { background: #d08a10; }
-  .YÜKSEK { color: #b3261e; }  .cubuk .YÜKSEK { background: #b3261e; }
-  .hata { color: #b3261e; margin: 0; }
-  table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-  td { padding: 8px 0; border-bottom: 1px solid #e2e7ec; }
-  td:last-child { text-align: right; font-weight: 600; }
-  ul { margin: 0; padding-left: 20px; }
-  li { margin-bottom: 4px; overflow-wrap: anywhere; }
-
-  .ornek { display: block; width: 100%; margin-bottom: 10px; padding: 11px 14px; text-align: left;
-           font: inherit; font-size: 15px; color: inherit; background: white; overflow-wrap: anywhere;
-           border: 1px solid #d5dce3; border-radius: 4px 16px 16px 16px; cursor: pointer; }
-  .ornek:hover { border-color: #1f4e79; }
-  footer { margin-top: 32px; font-size: 14px; color: #4d5b6a; }
-  footer p { margin: 0 0 4px; }
-
-  @media (max-width: 800px) {
-    .sayfa { padding: 20px 14px; }
-    .kolonlar { grid-template-columns: 1fr; }
-    h1 { font-size: 25px; }
-  }
-</style>
+<title>Dolandırıcı SMS dedektörü</title>
+<meta name="description" content="Şüpheli SMS'i yapıştır, risk skorunu ve nedenlerini gör.">
+<meta name="theme-color" content="#1d1310">
+<link rel="icon" href="/logo.svg">
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/stil.css">
 </head>
 <body>
-<div class="sayfa">
-  <h1>Dolandırıcı SMS Dedektörü</h1>
-  <p class="aciklama">Şüpheli mesajı yapıştır, 0-100 arası risk skorunu ve nedenlerini gör.</p>
+<main>
+  <section class="bant turuncu kahraman">
+    <div class="iki">
+      <div class="form">
+        <h1>Bu SMS dolandırıcı mı?</h1>
+        <p class="giris">Mesajı yapıştır. Resmi kara listeye, makine öğrenmesi modeline ve kurallara birlikte soralım.</p>
+        <form id="form">
+          <label for="mesaj">Gelen mesaj</label>
+          <textarea id="mesaj" maxlength="2000" placeholder="Mesajı buraya yapıştır"></textarea>
+          <div class="alt">
+            <button class="dugme" id="gonder">Mesajı tara</button>
+            <span id="hata" class="hata" role="alert"></span>
+          </div>
+        </form>
+        <p id="ornekbaslik" style="margin-bottom:8px"><b>Ya da bir örnek seç</b></p>
+        <div class="haplar" id="ornekler" role="group" aria-labelledby="ornekbaslik"></div>
+      </div>
 
-  <div class="kolonlar">
-    <main class="kutu">
-      <form id="form">
-        <label for="mesaj">Gelen SMS</label>
-        <textarea id="mesaj" maxlength="2000" placeholder="Mesajı buraya yapıştır"></textarea>
-        <button id="gonder" type="submit">Kontrol et</button>
-      </form>
-      <div id="sonuc" aria-live="polite" hidden></div>
-    </main>
+      <div class="telefon" aria-hidden="true">
+        <div class="ekran" id="ekran">
+          <div class="durumcubugu"><span id="saat">09:41</span><i></i><span>5G</span></div>
+          <div class="gonderen"><b id="harf">?</b><span id="kimden">Bilinmeyen numara</span></div>
+          <div class="sohbet">
+            <div class="balon" id="balon"></div>
+            <p class="isaretnot" id="isaretnot"></p>
+          </div>
+          <div class="karar" id="karar"><strong id="skor">0</strong><span id="seviye">Taranıyor</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-    <aside>
-      <h2>Örnek mesajlar</h2>
-      <div id="ornekler"></div>
-    </aside>
-  </div>
+  <section class="bant" id="sonuc" hidden>
+    <div class="ozet">
+      <div id="kadran"></div>
+      <div aria-live="polite">
+        <h2 id="baslik"></h2>
+        <p class="giris" id="oneri"></p>
+        <div class="formul" id="formul"></div>
+      </div>
+    </div>
+    <div class="uc ara">
+      <div class="dedektor"><h3>USOM kara listesi</h3><div class="buyuk" id="usomskor"></div><ul id="usom"></ul></div>
+      <div class="dedektor"><h3>Makine öğrenmesi</h3><div class="buyuk" id="mlskor"></div><ul id="ml"></ul></div>
+      <div class="dedektor"><h3>Kurallar</h3><div class="buyuk" id="kuralskor"></div><ul id="kurallar"></ul></div>
+    </div>
+    <p class="soluk ara" id="uyari"></p>
+  </section>
 
-  <footer>
-    <p id="durum"></p>
-    <p>Kişisel bilgi içeren mesajları yazma. Sonuç bir tahmindir, yanılabilir.</p>
-    <p>Red Foxes: Veysel Taşdemir, Batuhan Yarımbatman, Şule Hilal Özdemir. COMP 303, Yeditepe Üniversitesi</p>
-  </footer>
-</div>
+  <section class="bant seftali">
+    <div class="iki">
+      <div>
+        <h2>Bir tane değil, yüzlerce mesaj mı var?</h2>
+        <p class="giris">Listeyi dosya olarak bırak, hepsini tek seferde tarayıp risklileri en üste alalım.</p>
+        <p class="ara"><a class="dugme" style="text-decoration:none" href="/toplu">Toplu taramayı aç</a></p>
+      </div>
+      <div>
+        <div class="buyuk" id="usomsayi" style="font-size:clamp(48px,7vw,84px)">&nbsp;</div>
+        <p class="giris" id="usomyazi">zararlı adres şu an sunucuda yüklü. Mesajdaki her linki bu listede arıyoruz.</p>
+      </div>
+    </div>
+  </section>
+</main>
 
+<script src="/ortak.js"></script>
 <script>
 // ornekleri biz yazdik. sadece e-devlet olanin linki gercekten USOM listesinde (skor 100 cikiyor)
 const ORNEKLER = [
-  "PTT: Kargonuz adres eksikliği nedeniyle teslim edilemedi. Bilgilerinizi güncelleyin: ptt-teslimat.xyz",
-  "e-Devlet: İade ödemeniz onaylandı. Almak için: e-devlet-2019-son-iade.com",
-  "Tebrikler! Çekilişte 5.000 TL kazandınız, hemen tıklayın bit.ly/odul5000",
-  "Aralık ayı elektrik faturanız 412,50 TL. Son ödeme tarihi 28.12.2026.",
-  "Kanka yarın lab kaçtaydı, 9'da mı başlıyor?"
+  ["Sahte kargo", "PTT", "PTT: Kargonuz adres eksikliği nedeniyle teslim edilemedi. Bilgilerinizi güncelleyin: ptt-teslimat.xyz"],
+  ["Sahte e-Devlet", "E-DEVLET", "e-Devlet: İade ödemeniz onaylandı. Almak için: e-devlet-2019-son-iade.com"],
+  ["Sahte çekiliş", "+90 555 000 00 00", "Tebrikler! Çekilişte 5.000 TL kazandınız, hemen tıklayın bit.ly/odul5000"],
+  ["Gerçek fatura", "ELEKTRİK", "Aralık ayı elektrik faturanız 412,50 TL. Son ödeme tarihi 28.12.2026."],
+  ["Arkadaş mesajı", "Kanka", "Kanka yarın lab kaçtaydı, 9'da mı başlıyor?"]
 ];
-const ISIMLER = { usom: "USOM kara listesi", ml: "Makine öğrenmesi", rules: "Kurallar" };
+const SOZLER = {
+  "YÜKSEK": ["Büyük ihtimalle dolandırıcılık", "Linke tıklama, bilgi verme. Emin olmak istersen kurumun kendi uygulamasından ya da bildiğin numarasından kontrol et."],
+  "ORTA": ["Dikkatli ol, emin değiliz", "Bazı şüpheli işaretler var. Linke tıklamadan önce gönderen kurumu başka bir yoldan kontrol et."],
+  "DÜŞÜK": ["Şüpheli bir şey görünmüyor", "Üç dedektör de önemli bir işaret bulmadı. Yine de tanımadığın birine şifre ve kod verme."]
+};
 
-const kutu = document.getElementById("mesaj");
-const buton = document.getElementById("gonder");
-const sonucAlani = document.getElementById("sonuc");
+const kutu = bul("mesaj");
+const kadran = kadranKur(bul("kadran"));
+let sayac;
 
-// yazilari hep textContent ile koyuyoruz, mesajin icinde html varsa calismasin
-function eleman(tur, yazi, sinif) {
-  const e = document.createElement(tur);
-  if (yazi !== undefined) e.textContent = yazi;
-  if (sinif) e.className = sinif;
-  return e;
+function balonDoldur(yazi, isaretler) {
+  // isaretler: [baslangic, bitis, tur]. python harfleri sayiyor, js emojileri iki sayiyor,
+  // o yuzden once harf listesine ceviriyoruz
+  const harfler = Array.from(yazi);
+  const parcalar = [];
+  let yer = 0;
+  isaretler.forEach(([bas, son, tur], i) => {
+    parcalar.push(harfler.slice(yer, bas).join(""));
+    const m = eleman("mark", harfler.slice(bas, son).join(""), tur);
+    m.style.animationDelay = i * 0.12 + "s";
+    parcalar.push(m);
+    yer = son;
+  });
+  parcalar.push(harfler.slice(yer).join(""));
+  bul("balon").replaceChildren(...parcalar);
 }
 
-function hataGoster(yazi) {
-  sonucAlani.replaceChildren(eleman("p", yazi, "hata"));
-  sonucAlani.hidden = false;
+function sayarakYaz(hedef) {
+  clearInterval(sayac);
+  let n = 0;
+  const adim = Math.max(1, Math.round(hedef / 25));
+  bul("skor").textContent = matchMedia("(prefers-reduced-motion: reduce)").matches ? hedef : 0;
+  sayac = setInterval(function () {
+    n = Math.min(hedef, n + adim);
+    bul("skor").textContent = n;
+    if (n === hedef) clearInterval(sayac);
+  }, 25);
 }
 
-function dedektorSonucu(d) {
-  if (d.detector !== "usom") return Math.round(d.score) + " / 100";
-  if (d.score === 100) return "listede var";
-  // liste daha inmediyse "listede yok" demek yanlis olur
-  if (d.reasons.length > 0) return "liste yükleniyor";
-  return "listede yok";
+function maddeler(id, yazilar) {
+  bul(id).replaceChildren(...yazilar.map(y => eleman("li", y)));
 }
 
-function sonucGoster(s) {
-  const baslik = eleman("div");
-  baslik.append(eleman("span", s.score, "skor " + s.level), eleman("span", s.level + " RİSK", "seviye " + s.level));
+function sonucGoster(yazi, s) {
+  const d = {};
+  for (const x of s.details) d[x.detector] = x;
+  const renk = "r-" + s.level;
 
-  const cubuk = eleman("div", undefined, "cubuk");
-  const dolu = eleman("div", undefined, s.level);
-  dolu.style.width = s.score + "%";
-  cubuk.append(dolu);
+  balonDoldur(yazi, s.marks);
+  bul("isaretnot").textContent = s.marks.length ? s.marks.length + " yer işaretlendi" : "";
+  bul("karar").className = "karar " + renk;
+  bul("seviye").textContent = s.level + " RİSK";
+  sayarakYaz(s.score);
 
-  const tablo = eleman("table");
-  for (const d of s.details) {
-    const satir = tablo.insertRow();
-    satir.append(eleman("td", ISIMLER[d.detector] || d.detector), eleman("td", dedektorSonucu(d)));
+  bul("sonuc").hidden = false;
+  kadran(s.score);
+  bul("baslik").textContent = SOZLER[s.level][0];
+  bul("oneri").textContent = SOZLER[s.level][1];
+
+  const formul = [];
+  if (d.usom && d.usom.score === 100) {
+    formul.push(eleman("span", "Link USOM listesinde"), "=");
+  } else if (d.ml && d.rules) {
+    formul.push(eleman("span", "0,7 × " + sayi(d.ml.score) + " ML"), "+", eleman("span", "0,3 × " + sayi(d.rules.score) + " kural"), "=");
   }
+  formul.push(eleman("span", s.score, "son " + renk));
+  bul("formul").replaceChildren(...formul);
 
-  const liste = eleman("ul");
-  for (const n of s.reasons.concat(s.warnings)) liste.append(eleman("li", n));
+  const yok = "atlandı";
+  if (!d.usom) bul("usomskor").textContent = yok;
+  else if (d.usom.score === 100) bul("usomskor").textContent = "Listede";
+  else bul("usomskor").textContent = d.usom.reasons.length ? "Yükleniyor" : "Temiz";
+  const linkVar = s.marks.some(m => m[2] === "link");
+  maddeler("usom", d.usom && d.usom.reasons.length ? d.usom.reasons : [linkVar ? "Mesajdaki link listede yok. Yeni açılmış sahte bir site olabilir, o yüzden diğer ikisine de bakıyoruz." : "Mesajda link yok."]);
 
-  sonucAlani.replaceChildren(baslik, cubuk, tablo, eleman("h2", "Neden bu skor?"), liste);
-  sonucAlani.hidden = false;
+  bul("mlskor").textContent = d.ml ? Math.round(d.ml.score) : yok;
+  maddeler("ml", d.ml ? d.ml.reasons : []);
+
+  bul("kuralskor").textContent = d.rules ? Math.round(d.rules.score) : yok;
+  bul("kurallar").replaceChildren(...s.rules.map(function ([agirlik, neden]) {
+    const li = eleman("li", neden);
+    const cubuk = eleman("div", undefined, "agirlik");
+    const dolu = eleman("i");
+    dolu.style.width = agirlik * 100 + "%";
+    cubuk.append(dolu);
+    li.append(cubuk);
+    return li;
+  }));
+  if (s.rules.length === 0) maddeler("kurallar", ["Şüpheli bir kural ipucu bulunmadı."]);
+  bul("uyari").textContent = s.warnings.length ? "Uyarı: " + s.warnings.join(", ") : "";
 }
 
-async function kontrolEt() {
-  if (kutu.value.trim() === "") {
-    hataGoster("Önce bir mesaj yapıştır.");
+async function tara(yazi, kimden, kaydir) {
+  yazi = yazi.trim();
+  bul("hata").textContent = "";
+  if (yazi === "") {
+    bul("hata").textContent = "Önce bir mesaj yapıştır.";
     return;
   }
-  buton.disabled = true;
-  buton.textContent = "Bakılıyor...";
+  bul("gonder").disabled = true;
+  bul("ekran").classList.add("tariyor");
+  bul("balon").textContent = yazi;
+  bul("isaretnot").textContent = "";
+  bul("kimden").textContent = kimden;
+  bul("harf").textContent = kimden === "Bilinmeyen numara" ? "?" : kimden.replace("+", "")[0];
+  bul("karar").className = "karar";
+  bul("seviye").textContent = "Taranıyor";
+  clearInterval(sayac);
+  bul("skor").textContent = "…";
   try {
-    const cevap = await fetch("/kontrol", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: kutu.value })
-    });
+    const istek = fetch("/kontrol", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: yazi }) });
+    // cevap cok hizli geliyor, tarama cizgisi gorunsun diye en az yarim saniye
+    const [cevap] = await Promise.all([istek, new Promise(r => setTimeout(r, 600))]);
     const sonuc = await cevap.json();
-    if (sonuc.error) hataGoster("Hata: " + sonuc.error);
-    else sonucGoster(sonuc);
+    if (sonuc.error) throw new Error(sonuc.error);
+    sonucGoster(yazi, sonuc);
+    // telefonda sonuc asagida kaliyor, oraya kaydir
+    if (kaydir && innerWidth <= 860) bul("ekran").scrollIntoView({ block: "center" });
   } catch (e) {
-    hataGoster("Sunucuya ulaşılamadı, birazdan tekrar dene.");
+    bul("hata").textContent = e instanceof TypeError ? "Sunucuya ulaşılamadı, birazdan tekrar dene." : "Olmadı: " + e.message;
+    bul("seviye").textContent = "Taranamadı";
+    bul("skor").textContent = "?";
   }
-  buton.disabled = false;
-  buton.textContent = "Kontrol et";
+  bul("ekran").classList.remove("tariyor");
+  bul("gonder").disabled = false;
 }
 
-document.getElementById("form").addEventListener("submit", function (e) {
-  e.preventDefault();
-  kontrolEt();
+function ornekSec(i, kaydir) {
+  const [, kimden, yazi] = ORNEKLER[i];
+  kutu.value = yazi;
+  document.querySelectorAll("#ornekler .hap").forEach((h, j) => h.setAttribute("aria-pressed", i === j));
+  tara(yazi, kimden, kaydir);
+}
+
+ORNEKLER.forEach(function ([ad], i) {
+  const h = eleman("button", ad, "hap");
+  h.type = "button";
+  h.setAttribute("aria-pressed", "false");
+  h.addEventListener("click", () => { if (!bul("gonder").disabled) ornekSec(i, true); });
+  bul("ornekler").append(h);
 });
 
-for (const yazi of ORNEKLER) {
-  const b = eleman("button", yazi, "ornek");
-  b.type = "button";
-  b.addEventListener("click", function () {
-    if (buton.disabled) return;
-    kutu.value = yazi;
-    kontrolEt();
-    kutu.scrollIntoView({ block: "center" });
-  });
-  document.getElementById("ornekler").append(b);
-}
+bul("form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  document.querySelectorAll("#ornekler .hap").forEach(h => h.setAttribute("aria-pressed", "false"));
+  tara(kutu.value, "Bilinmeyen numara", true);
+});
 
+bul("saat").textContent = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
 fetch("/durum").then(c => c.json()).then(function (d) {
-  const yazi = d.usom > 0 ? d.usom.toLocaleString("tr-TR") + " zararlı adres yüklü." : "USOM listesi indiriliyor.";
-  document.getElementById("durum").textContent = yazi;
-}).catch(function () {});
+  if (d.usom > 0) bul("usomsayi").textContent = sayi(d.usom);
+  else {
+    bul("usomsayi").textContent = "USOM";
+    bul("usomyazi").textContent = "listesi şu an indiriliyor, birkaç dakika sürebilir.";
+  }
+}).catch(() => {});
+ornekSec(0, false);
 </script>
 </body>
 </html>
